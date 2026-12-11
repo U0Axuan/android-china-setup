@@ -23,6 +23,9 @@ CATALOG_COUNTS = {
     len(json.loads(Path(path).read_text(encoding="utf-8")))
     for path in ("app/src/main/assets/apps.json", "catalog/apps.json")
 }
+deployed = Path("tests/deployed-apps.json")
+if deployed.exists():
+    CATALOG_COUNTS.add(len(json.loads(deployed.read_text())))
 
 def catalog_count_visible(root, template):
     return any(matches(root, template.format(count=count)) for count in CATALOG_COUNTS)

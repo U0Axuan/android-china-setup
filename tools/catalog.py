@@ -24,7 +24,7 @@ HIGH_RISK = {"GhostLock", "DirtyFrag", "KSuRoot"}
 ALLOWED = {
     "name", "category", "summary", "readmeSnapshot", "homepage",
     "readmeUrl", "repository", "notice", "risk", "downloadMode",
-    "preferredApkRegex", "logoPath"
+    "preferredApkRegex", "logoPath", "packageName", "releaseVersion"
 }
 LIMIT_BYTES = 256 * 1024
 
@@ -75,6 +75,10 @@ def validate(data):
         repo = app.get("repository", "")
         if not isinstance(repo, str) or (repo and not valid_repo(repo)):
             raise ValueError(f"{name} 的 GitHub 仓库名无效")
+        if app.get("packageName") and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", app["packageName"]):
+            raise ValueError(f"{name} 的 Android 包名无效")
+        if len(app.get("releaseVersion", "")) > 80:
+            raise ValueError(f"{name} 的发行版本过长")
         mode = app.get("downloadMode", "auto")
         risk = app.get("risk", "")
         if mode not in ("auto", "external") or risk not in ("", "caution", "high"):

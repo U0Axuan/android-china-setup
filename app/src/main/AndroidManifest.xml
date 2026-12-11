@@ -3,6 +3,29 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
+        <package android:name="com.kingzcheung.xime"/>
+        <package android:name="mark.via"/>
+        <package android:name="com.github.zhihuplus"/>
+        <package android:name="com.slideindex.app"/>
+        <package android:name="dev.tagmacro"/>
+        <package android:name="io.github.ccch1mneyyy.dsh_app"/>
+        <package android:name="com.android.purebilibili"/>
+        <package android:name="sh.ppy.osulazer"/>
+        <package android:name="com.droiddeck.launcher"/>
+        <package android:name="com.pilipala.marcomovie"/>
+        <package android:name="com.neoruaa.meilox"/>
+        <package android:name="org.feeluown.mobile"/>
+        <package android:name="com.follow.clash"/>
+        <package android:name="org.localsend.localsend_app"/>
+        <package android:name="com.yunx.app"/>
+        <package android:name="dev.imranr.obtainium"/>
+        <package android:name="org.fdroid.fdroid"/>
+        <package android:name="me.zhanghai.android.files"/>
+        <package android:name="moe.shizuku.privileged.api"/>
+        <package android:name="io.github.samolego.canta"/>
+        <package android:name="com.eynnzerr.telemetrycleaner"/>
+        <package android:name="dev.idroid.panel"/>
+        <package android:name="com.lemonfish.mycoolapkgo"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>

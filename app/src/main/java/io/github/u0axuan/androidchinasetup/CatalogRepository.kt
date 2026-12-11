@@ -48,7 +48,10 @@ object CatalogRepository {
             val bytes = AtomicFile(File(context.filesDir, CACHE_NAME))
                 .openRead().use { it.readBytes() }
             require(bytes.size <= Catalog.MAX_CATALOG_BYTES)
-            Catalog.parse(bytes.toString(Charsets.UTF_8))
+            val cached = Catalog.parse(bytes.toString(Charsets.UTF_8))
+            // Pre-0.8 snapshots lack package identities and the two bundled additions.
+            if (cached.none { it.packageName.isNotBlank() } && bundled.any { it.packageName.isNotBlank() })
+                bundled else cached
         }.getOrDefault(bundled)
     }
 

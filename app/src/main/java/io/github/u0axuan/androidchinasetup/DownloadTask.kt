@@ -20,7 +20,7 @@ internal object DownloadTask {
         private set
 
     fun start(context: Context, repository: String, preferred: String, updating: Boolean,
-              options: NetworkOptions, chosen: SourceSelection) {
+              options: NetworkOptions, chosen: SourceSelection, expectedPackage: String = "") {
         if (downloadBusy) return
         downloadBusy = true
         downloadPercent = 0
@@ -42,6 +42,22 @@ internal object DownloadTask {
                     },
                     { text -> main.post { downloadText = text } }
                 )
+                if (expectedPackage.isNotBlank()) {
+                    @Suppress("DEPRECATION")
+                    val archive = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+                    if (archive == null || archive.packageName != expectedPackage) {
+                        file.delete()
+                        error("安装包与目录中的应用包名不匹配")
+                    }
+                    @Suppress("DEPRECATION")
+                    val installed = try {
+                        context.packageManager.getPackageInfo(expectedPackage, 0)
+                    } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
+                    if (installed != null && archive.longVersionCode < installed.longVersionCode) {
+                        file.delete()
+                        error("安装包版本低于本机版本")
+                    }
+                }
                 if (updating && !SelfUpdater.matchingSigner(context, file)) {
                     file.delete()
                     main.post {

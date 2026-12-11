@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432" role="img" aria-label="Android China Setup open source geek logo">
-  <rect width="108" height="108" rx="24" fill="#101923"/>
-  <path d="M44 32L32 43V65L44 76" fill="none" stroke="#46F6AE" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M64 32L76 43V65L64 76" fill="none" stroke="#4AB6FF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M60 35L48 73" fill="none" stroke="#E7FFF8" stroke-width="7" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><title>Android China Setup</title><rect width="108" height="108" rx="22" fill="#21136D"/><path fill="#FFF4D7" d="M28,40 L35,31 Q37,28 41,28 H49 V53 H42 Q39,53 41,56 L52,69 Q54,71 56,69 L67,56 Q69,53 66,53 H59 V28 H66 L82,44 V72 Q82,80 74,80 H35 Q26,80 26,72 V46 Q26,43 28,40 Z"/><path fill="#FF492D" d="M66,28 L82,44 H70 Q66,44 66,40 Z"/></svg>

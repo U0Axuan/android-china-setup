@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,13 @@ import io.github.u0axuan.androidchinasetup.DownloadTask.downloadedFile
 import io.github.u0axuan.androidchinasetup.DownloadTask.updateDownload
 
 class MainActivity : ComponentActivity() {
+    private var resumeGeneration by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumeGeneration++
+    }
+
     private fun openWebsite(url: String) {
         runCatching {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -55,6 +63,18 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun AppRoot(initialApps: List<CatalogApp>, prefs: SharedPreferences, version: String) {
         var apps by remember { mutableStateOf(initialApps) }
+        var installed by remember { mutableStateOf(emptyMap<String, String>()) }
+        LaunchedEffect(apps, resumeGeneration) {
+            installed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                apps.map { it.packageName }.filter { it.isNotBlank() }.distinct().mapNotNull { id ->
+                    try {
+                        @Suppress("DEPRECATION")
+                        val info = packageManager.getPackageInfo(id, 0)
+                        id to info.versionName.orEmpty()
+                    } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
+                }.toMap()
+            }
+        }
         val upstream = remember { UpstreamRepository(this) }
         var metadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
             .associate { it.repository to upstream.cached(it.repository, it.logoPath) }) }
@@ -69,8 +89,8 @@ class MainActivity : ComponentActivity() {
             Thread {
                 metadataSemaphore.acquireUninterruptibly()
                 try {
-                    val verifiedPath = apps.firstOrNull { it.repository == repository }?.logoPath.orEmpty()
-                    val result = upstream.update(repository, verifiedPath)
+                    val entry = apps.firstOrNull { it.repository == repository }
+                    val result = upstream.update(repository, entry?.logoPath.orEmpty(), entry?.preferredApkRegex.orEmpty())
                     runOnUiThread { metadata = metadata + (repository to result) }
                 } finally {
                     metadataSemaphore.release()
@@ -139,7 +159,7 @@ class MainActivity : ComponentActivity() {
             detailName = null
             if (updating) settingsOpen = true
             DownloadTask.start(applicationContext, repository, app?.preferredApkRegex.orEmpty(),
-                updating, network(), sources())
+                updating, network(), sources(), app?.packageName.orEmpty())
         }
 
         fun installDownloaded() {
@@ -261,7 +281,8 @@ class MainActivity : ComponentActivity() {
                                 Image(
                                     painter = painterResource(R.drawable.ic_launcher_foreground),
                                     contentDescription = "Android China Setup Logo",
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(40.dp).background(
+                                        androidx.compose.ui.graphics.Color(0xFF21136D), MaterialTheme.shapes.small)
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }
@@ -296,7 +317,7 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                 if (!settingsOpen) {
                     CatalogHome(
-                        apps = apps, busy = downloadBusy, metadata = metadata, status = downloadText,
+                        apps = apps, busy = downloadBusy, metadata = metadata, installed = installed, status = downloadText,
                         percent = downloadPercent,
                         ready = downloadedFile != null && !updateDownload,
                         onInstall = ::installDownloaded,
@@ -357,7 +378,7 @@ class MainActivity : ComponentActivity() {
                 val app = detail
                 if (app != null && !settingsOpen) {
                     CatalogDetail(
-                        app = app, busy = downloadBusy, upstream = metadata[app.repository],
+                        app = app, busy = downloadBusy, upstream = metadata[app.repository], installed = installed[app.packageName],
                         onDismiss = { detailName = null },
                         onDownload = { startDownload(it, false) },
                         openUrl = ::openWebsite

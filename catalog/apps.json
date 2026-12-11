@@ -7,7 +7,9 @@
     "homepage": "https://ime.ximei.me/",
     "readmeUrl": "https://github.com/ximeiorg/Xime#readme",
     "repository": "ximeiorg/Xime",
-    "logoPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp"
+    "logoPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+    "packageName": "com.kingzcheung.xime",
+    "releaseVersion": "v3.6.0"
   },
   {
     "name": "Via 浏览器",
@@ -16,7 +18,8 @@
     "readmeSnapshot": "轻量级移动浏览器，提供简洁界面与基础网页功能。通过官网提供的渠道下载；本工具不代替官方分发。",
     "homepage": "https://viayoo.com/",
     "readmeUrl": "https://github.com/tuyafeng/Via#readme",
-    "downloadMode": "external"
+    "downloadMode": "external",
+    "packageName": "mark.via"
   },
   {
     "name": "知乎++",
@@ -25,7 +28,9 @@
     "readmeSnapshot": "面向知乎阅读体验的第三方客户端，功能与兼容性以开发者说明为准。使用前可到原仓库核对授权及更新状态。",
     "homepage": "https://github.com/zhihu-plus/android",
     "readmeUrl": "https://github.com/zhihu-plus/android#readme",
-    "repository": "zhihu-plus/android"
+    "repository": "zhihu-plus/android",
+    "packageName": "com.github.zhihuplus",
+    "releaseVersion": "0.32.3"
   },
   {
     "name": "X手势（XGesture）",
@@ -37,7 +42,9 @@
     "repository": "qpst4/XGesture",
     "downloadMode": "auto",
     "notice": "Android 12+；部分高级功能依赖 Shizuku 或 Root。",
-    "preferredApkRegex": "^xgesture-[0-9.]+-full\\.apk$"
+    "preferredApkRegex": "^xgesture-[0-9.]+-full\\.apk$",
+    "packageName": "com.slideindex.app",
+    "releaseVersion": "v1.95.0"
   },
   {
     "name": "TagMacro",
@@ -49,7 +56,9 @@
     "repository": "Unpiloted0852/TagMacro",
     "downloadMode": "auto",
     "notice": "发送消息和部分锁屏动作需无障碍权限；启用前核对 SMS、通话权限及自动化触发行为。",
-    "preferredApkRegex": "^TagMacro-v[0-9.]+\\.apk$"
+    "preferredApkRegex": "^TagMacro-v[0-9.]+\\.apk$",
+    "packageName": "dev.tagmacro",
+    "releaseVersion": "v1.2"
   },
   {
     "name": "DSH Go",
@@ -61,7 +70,9 @@
     "repository": "ccch1mneyyy/dsh-Go",
     "logoPath": "app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
     "risk": "caution",
-    "notice": "Android 8.0+；当前官方主发行包为 ARM64，x86_64 请到原项目选择对应版本，不提供 32 位 ARM 构建。首次本机部署需下载运行环境。手机操控需无障碍等权限；不打扰模式需 Android 14+ 及 Shizuku 或自连 ADB，请按需授权。"
+    "notice": "Android 8.0+；当前官方主发行包为 ARM64，x86_64 请到原项目选择对应版本，不提供 32 位 ARM 构建。首次本机部署需下载运行环境。手机操控需无障碍等权限；不打扰模式需 Android 14+ 及 Shizuku 或自连 ADB，请按需授权。",
+    "packageName": "io.github.ccch1mneyyy.dsh_app",
+    "releaseVersion": "v1.8.2"
   },
   {
     "name": "BiliPai",
@@ -70,7 +81,9 @@
     "readmeSnapshot": "提供视频浏览与播放体验的第三方应用。与 Bilibili 官方客户端不同，功能可用性请参考原项目的 README 和发行记录。",
     "homepage": "https://github.com/jay3-yy/BiliPai",
     "readmeUrl": "https://github.com/jay3-yy/BiliPai#readme",
-    "repository": "jay3-yy/BiliPai"
+    "repository": "jay3-yy/BiliPai",
+    "packageName": "com.android.purebilibili",
+    "releaseVersion": "v0.12.8"
   },
   {
     "name": "osu! (lazer)",
@@ -81,7 +94,9 @@
     "readmeUrl": "https://github.com/ppy/osu#readme",
     "repository": "ppy/osu",
     "preferredApkRegex": "^sh\\.ppy\\.osulazer\\.apk$",
-    "notice": "安装包约 500 MB；需要充足存储"
+    "notice": "安装包约 500 MB；需要充足存储",
+    "packageName": "sh.ppy.osulazer",
+    "releaseVersion": "2026.1117.0-lazer"
   },
   {
     "name": "DroidDeck",
@@ -92,7 +107,9 @@
     "readmeUrl": "https://github.com/Droid-Deck/DroidDeck#readme",
     "repository": "Droid-Deck/DroidDeck",
     "preferredApkRegex": "^DroidDeck-[0-9][0-9.]*\\.apk$",
-    "notice": "仅适配特定 Adreno GPU；MTK/Mali 不支持"
+    "notice": "仅适配特定 Adreno GPU；MTK/Mali 不支持",
+    "packageName": "com.droiddeck.launcher",
+    "releaseVersion": "0.8.0"
   },
   {
     "name": "MarcoMovie",
@@ -104,7 +121,9 @@
     "repository": "Pilipala9919/MarcoMovie",
     "downloadMode": "auto",
     "notice": "仅提供播放器，内容源及版权请自行核验。",
-    "preferredApkRegex": "^MarcoMovie-[0-9.]+-android-mobile\\.apk$"
+    "preferredApkRegex": "^MarcoMovie-[0-9.]+-android-mobile\\.apk$",
+    "packageName": "com.pilipala.marcomovie",
+    "releaseVersion": "v0.7.20"
   },
   {
     "name": "MeiloX",
@@ -116,7 +135,9 @@
     "repository": "MeiloX/MeiloX",
     "downloadMode": "auto",
     "notice": "非官方客户端；部分音源受服务条款及版权限制。",
-    "preferredApkRegex": "^app-release\\.apk$"
+    "preferredApkRegex": "^app-release\\.apk$",
+    "packageName": "com.neoruaa.meilox",
+    "releaseVersion": "2.0.0"
   },
   {
     "name": "FuoEvolve",
@@ -129,7 +150,9 @@
     "downloadMode": "auto",
     "notice": "请先在原项目发行页确认是否提供适合本机的 Android APK。",
     "preferredApkRegex": "^fuo-evolve-[0-9.]+-android-signed\\.apk$",
-    "logoPath": "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+    "logoPath": "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "packageName": "org.feeluown.mobile",
+    "releaseVersion": "1.6.3"
   },
   {
     "name": "FlClash",
@@ -138,7 +161,8 @@
     "readmeSnapshot": "FlClash 是 Flutter 实现的网络客户端，可按用户配置管理代理连接；本应用不会自动开启 VPN，也不会把 FlClash 作为下载前置依赖。",
     "homepage": "https://github.com/chen08209/FlClash",
     "readmeUrl": "https://github.com/chen08209/FlClash#readme",
-    "repository": "chen08209/FlClash"
+    "repository": "chen08209/FlClash",
+    "packageName": "com.follow.clash"
   },
   {
     "name": "LocalSend",
@@ -147,7 +171,9 @@
     "readmeSnapshot": "LocalSend 为跨平台开源文件传输工具，设备在同一局域网内即可共享文件；支持 Android、桌面等平台。",
     "homepage": "https://github.com/localsend/localsend",
     "readmeUrl": "https://github.com/localsend/localsend#readme",
-    "repository": "localsend/localsend"
+    "repository": "localsend/localsend",
+    "packageName": "org.localsend.localsend_app",
+    "releaseVersion": "v1.19.0"
   },
   {
     "name": "云析（YunX）",
@@ -159,7 +185,9 @@
     "repository": "CYQawa/YunX",
     "downloadMode": "auto",
     "notice": "仅处理有权访问的资源，第三方服务接口可能发生变化。",
-    "preferredApkRegex": "^YunX_release_[0-9.]+\\.apk$"
+    "preferredApkRegex": "^YunX_release_[0-9.]+\\.apk$",
+    "packageName": "com.yunx.app",
+    "releaseVersion": "v1.3.1"
   },
   {
     "name": "Obtainium",
@@ -168,7 +196,9 @@
     "readmeSnapshot": "Obtainium 从 GitHub 等开发者发布源跟踪应用版本，可管理非应用商店分发的开源 APK。",
     "homepage": "https://github.com/ImranR98/Obtainium",
     "readmeUrl": "https://github.com/ImranR98/Obtainium#readme",
-    "repository": "ImranR98/Obtainium"
+    "repository": "ImranR98/Obtainium",
+    "packageName": "dev.imranr.obtainium",
+    "releaseVersion": "v1.7.5"
   },
   {
     "name": "F-Droid",
@@ -177,7 +207,8 @@
     "readmeSnapshot": "F-Droid 是自由开源软件目录和分发平台，可浏览与安装由其仓库管理的 Android 应用。",
     "homepage": "https://f-droid.org/",
     "readmeUrl": "https://gitlab.com/fdroid/fdroidclient/-/blob/master/README.md",
-    "downloadMode": "external"
+    "downloadMode": "external",
+    "packageName": "org.fdroid.fdroid"
   },
   {
     "name": "Material Files",
@@ -187,7 +218,9 @@
     "homepage": "https://github.com/zhanghai/MaterialFiles",
     "readmeUrl": "https://github.com/zhanghai/MaterialFiles#readme",
     "repository": "zhanghai/MaterialFiles",
-    "logoPath": "app/src/main/res/mipmap-xxxhdpi/launcher_icon.png"
+    "logoPath": "app/src/main/res/mipmap-xxxhdpi/launcher_icon.png",
+    "packageName": "me.zhanghai.android.files",
+    "releaseVersion": "v1.7.5"
   },
   {
     "name": "Shizuku",
@@ -196,7 +229,9 @@
     "readmeSnapshot": "Shizuku 允许应用通过其服务调用部分 Android 系统 API，使用前需要按官方说明授权及启动服务；不等同于 Root。",
     "homepage": "https://github.com/RikkaApps/Shizuku",
     "readmeUrl": "https://github.com/RikkaApps/Shizuku#readme",
-    "repository": "RikkaApps/Shizuku"
+    "repository": "RikkaApps/Shizuku",
+    "packageName": "moe.shizuku.privileged.api",
+    "releaseVersion": "v13.6.0"
   },
   {
     "name": "Canta",
@@ -209,7 +244,9 @@
     "preferredApkRegex": "^androidApp-release\\.apk$",
     "notice": "需 Shizuku；误删关键系统应用可能导致无法启动",
     "risk": "caution",
-    "logoPath": "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+    "logoPath": "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "packageName": "io.github.samolego.canta",
+    "releaseVersion": "v4.1.0"
   },
   {
     "name": "遥测组件清理",
@@ -221,7 +258,9 @@
     "repository": "Eynnzerr/TelemetryCleaner",
     "downloadMode": "auto",
     "notice": "卸载系统组件可能影响通信、录音等功能；操作前请确认兼容性。",
-    "preferredApkRegex": "^TelemetryCleaner-v[0-9.]+\\.apk$"
+    "preferredApkRegex": "^TelemetryCleaner-v[0-9.]+\\.apk$",
+    "packageName": "com.eynnzerr.telemetrycleaner",
+    "releaseVersion": "v1.6"
   },
   {
     "name": "GhostLock",
@@ -255,5 +294,29 @@
     "downloadMode": "external",
     "risk": "high",
     "notice": "高风险 · 仅原项目入口"
+  },
+  {
+    "name": "iDroid",
+    "category": "系统与调试",
+    "summary": "在 ARM64 安卓设备上运行 iOS 用户空间的实验应用。",
+    "readmeSnapshot": "在 ARM64 安卓设备上运行 iOS 用户空间的实验应用。需要 ARM64 设备，支持范围及固件要求见原项目。",
+    "homepage": "https://github.com/tiann/iDroid",
+    "readmeUrl": "https://github.com/tiann/iDroid#readme",
+    "repository": "tiann/iDroid",
+    "notice": "需要 ARM64 设备，支持范围及固件要求见原项目。",
+    "packageName": "dev.idroid.panel",
+    "releaseVersion": "v0.4"
+  },
+  {
+    "name": "MyGoolApk",
+    "category": "日常与效率",
+    "summary": "使用 Go 开发的第三方酷安社区客户端。",
+    "readmeSnapshot": "使用 Go 开发的第三方酷安社区客户端。提供 Android ARM64 和 x86_64 安装包。",
+    "homepage": "https://github.com/XiaoMengXinX/MyGoolApk",
+    "readmeUrl": "https://github.com/XiaoMengXinX/MyGoolApk#readme",
+    "repository": "XiaoMengXinX/MyGoolApk",
+    "notice": "提供 Android ARM64 和 x86_64 安装包。",
+    "packageName": "com.lemonfish.mycoolapkgo",
+    "releaseVersion": "v0.2.4"
   }
 ]

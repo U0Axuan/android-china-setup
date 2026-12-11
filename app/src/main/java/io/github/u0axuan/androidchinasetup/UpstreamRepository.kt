@@ -7,7 +7,7 @@ import java.net.URL
 
 /** Image identities are editorially verified. README images are never used as app icons. */
 data class UpstreamInfo(val stars: Int? = null, val logo: String = "",
-    val readme: String = "", val logoPath: String = "")
+    val readme: String = "", val logoPath: String = "", val version: String = "")
 
 class UpstreamRepository(private val context: Context) {
     // v2 intentionally invalidates the old cache which contained guessed badges/screenshots.
@@ -25,7 +25,7 @@ class UpstreamRepository(private val context: Context) {
                 logo = obj.optString("logo").takeIf { logoPath.isNotBlank() &&
                     obj.optString("iconPath") == logoPath }.orEmpty(),
                 readme = obj.optString("readme"),
-                logoPath = obj.optString("iconPath")
+                logoPath = obj.optString("iconPath"), version = obj.optString("version")
             )
         }.getOrDefault(UpstreamInfo())
     }
@@ -71,7 +71,7 @@ class UpstreamRepository(private val context: Context) {
     }
 
     /** Called on a worker, not from a Compose composition or scrolling callback. */
-    fun update(repo: String, logoPath: String = ""): UpstreamInfo {
+    fun update(repo: String, logoPath: String = "", preferred: String = ""): UpstreamInfo {
         if (!Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""").matches(repo)) return UpstreamInfo()
         val old = cached(repo, logoPath)
         val meta = runCatching { getJson("https://api.github.com/repos/$repo") }.getOrNull()
@@ -83,11 +83,21 @@ class UpstreamRepository(private val context: Context) {
         val logo = if (logoPath.isBlank()) "" else old.logo.ifBlank {
             verifyCuratedIcon(repo, branch, logoPath)
         }
-        val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath)
+        val version = runCatching {
+            val release = ApkDownloader(context).release(repo, NetworkOptions(), preferred)
+            val files = release.getJSONArray("assets")
+            val selector = preferred.takeIf { it.isNotBlank() }?.toRegex()
+            val matches = (0 until files.length()).any {
+                val name = files.getJSONObject(it).optString("name")
+                name.endsWith(".apk", true) && selector?.matches(name) != false
+            }
+            release.optString("tag_name").removePrefix("android-mobile-").takeIf { matches && it.length in 1..80 }.orEmpty()
+        }.getOrDefault("").ifBlank { old.version }
+        val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath, version)
         synchronized(lock) {
             prefs.edit().putString(key(repo), JSONObject()
                 .put("stars", info.stars ?: -1)
-                .put("logo", info.logo)
+                .put("logo", info.logo).put("version", info.version)
                 .put("iconPath", logoPath)
                 .put("readme", info.readme).toString())
                 .putLong(key(repo) + "-time", System.currentTimeMillis()).apply()

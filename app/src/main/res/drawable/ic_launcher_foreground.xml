@@ -1,17 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Geek / open-source terminal brackets within adaptive-icon safe area -->
-    <path android:pathData="M44,32 L32,43 L32,65 L44,76"
-        android:strokeColor="#46F6AE" android:strokeWidth="7.5"
-        android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path android:pathData="M64,32 L76,43 L76,65 L64,76"
-        android:strokeColor="#4AB6FF" android:strokeWidth="7.5"
-        android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path android:pathData="M60,35 L48,73"
-        android:strokeColor="#E7FFF8" android:strokeWidth="7"
-        android:strokeLineCap="round" android:fillColor="#00000000" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFF4D7" android:pathData="M28,40 L35,31 Q37,28 41,28 H49 V53 H42 Q39,53 41,56 L52,69 Q54,71 56,69 L67,56 Q69,53 66,53 H59 V28 H66 L82,44 V72 Q82,80 74,80 H35 Q26,80 26,72 V46 Q26,43 28,40 Z"/>
+    <path android:fillColor="#FF492D" android:pathData="M66,28 L82,44 H70 Q66,44 66,40 Z"/>
 </vector>

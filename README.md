@@ -1,6 +1,6 @@
 # Android China Setup
 
-<img src="assets/logo.svg" width="82" align="right" alt="Android China Setup 极客 Logo">
+<img src="assets/logo.svg" width="82" align="right" alt="Android China Setup 应用图标">
 
 为 Android 11+ 提供精简、可信的开源应用目录和官方 APK 下载入口。无需 Root、电脑或 ADB。
 
@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.7.4** 首次阅读优先展示上游中文 README。多语言项目可以在详情页切换译本，已读内容可离线查看。
+> **v0.8.0** 新增 iDroid 和 MyGoolApk。应用列表显示已知的上游版本和本机版本，可直接更新已安装的旧版。
 
-[本次修复说明](docs/RELEASE_NOTES_v0.7.4.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次修复说明](docs/RELEASE_NOTES_v0.8.0.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能
