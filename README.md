@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.8.0** 新增 iDroid 和 MyGoolApk。应用列表显示已知的上游版本和本机版本，可直接更新已安装的旧版。
+> **v0.8.1** 新增知乎--。下载进度和安装按钮跟随应用，osu! 可分别下载正式版和 tachyon 预览版。
 
-[本次修复说明](docs/RELEASE_NOTES_v0.8.0.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次修复说明](docs/RELEASE_NOTES_v0.8.1.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能

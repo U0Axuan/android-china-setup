@@ -1,9 +1,9 @@
 package io.github.u0axuan.androidchinasetup
 
-internal class AppVersions(private val installed: String?, private val latest: String) {
+internal class AppVersions(private val installed: String?, private val latest: String, private val osu: Boolean = false) {
     private fun normalized(value: String) = value.trim().removePrefix("v").removePrefix("V")
     private fun numbers(value: String): List<Long>? {
-        val text = normalized(value)
+        val text = if (osu) normalized(value).removeSuffix("-lazer").removeSuffix("-tachyon") else normalized(value)
         if (!text.matches(Regex("""\d+(\.\d+)*"""))) return null
         return text.split('.').map { it.toLongOrNull() ?: return null }
     }
@@ -30,4 +30,14 @@ internal class AppVersions(private val installed: String?, private val latest: S
         latest.takeIf { it.isNotBlank() }?.let { "最新 $it" },
         installed?.let { if (it.isBlank()) "已安装" else "本机 $it" }
     ).joinToString(" · ")
+}
+
+internal fun compactStars(count: Int): String {
+    val unit = when {
+        count >= 999_950 -> 1_000_000
+        count >= 1_000 -> 1_000
+        else -> return "⭐️$count"
+    }
+    val value = String.format(java.util.Locale.ROOT, "%.1f", count.toDouble() / unit).removeSuffix(".0")
+    return "⭐️" + value + if (unit == 1_000) "K" else "M"
 }

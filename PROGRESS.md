@@ -8,3 +8,5 @@
 - [v0.8.0 发布页](https://github.com/U0Axuan/android-china-setup/releases/tag/v0.8.0) 提供签名 APK 及 SHA-256 校验文件。
 
 版本号取自上游发布或已有快照。对缺少发行版本或版本格式不可比较的项目，保留已安装状态。本次验证使用模拟器。
+
+v0.8.1 已实现 27 项目录、按项目显示下载任务与安装操作、紧凑 Star 数、osu! 正式版比较及预览渠道。已增加 API 35 实际 osu! APK 下载检查。

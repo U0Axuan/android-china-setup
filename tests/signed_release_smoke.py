@@ -177,9 +177,13 @@ try:
     tap(find("GitHub 官方直连"))
     tap(find("返回设置"))
     tap(find("返回应用列表"))
-    tap(find("Material Files"))
+    project = "osu! (lazer)" if sdk == 35 else "Material Files"
+    tap(find(project))
     # A second tap at the same position must not schedule a second download.
-    button = bounds(find("下载官方 APK"))
+    preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
+    update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
+    label = "下载 tachyon 预览版" if preview else ("更新" if update else "下载官方 APK")
+    button = bounds(find(label))
     x, y = str((button[0]+button[2])//2), str((button[1]+button[3])//2)
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "input", "tap", x, y)
@@ -191,20 +195,25 @@ try:
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     adb("shell", "am", "start", "-n", PACKAGE+"/.MainActivity")
 
-    # The status card is above the scrolled catalog; return to its top.
-    for _ in range(12):
-        adb("shell", "input", "swipe", "520", "650", "520", "1670", "180")
+    # The sheet remains attached to the same project through rotation and foreground return.
     ready = False
-    for attempt in range(30):
+    for attempt in range(90):
         root = dump("download_" + str(attempt))
-        if elements(root, "安装已下载 APK（系统确认）"):
-            ready = True
+        if any(n.get("text") == "安装" for n in root.iter("node")):
+            ready = bool(elements(root, project))
             break
         if elements(root, "下载失败"):
             break
         time.sleep(2)
-    check("Official APK downloaded and validated in the signed app", ready,
-          "Material Files; no third-party app installed")
+    check("Official APK downloaded and validated in the signed app", ready, project + " detail install action")
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1)
+    find(project)
+    root = dump("downloaded_row")
+    # Verify both controls are in the same visible row, including on narrow screens.
+    rows = [n for n in root.iter("node") if elements(n, project) and
+            any(c.get("text") == "安装" for c in n.iter("node"))]
+    check("Install is next to the downloaded app", any(bounds(n)[3] - bounds(n)[1] < 500 for n in rows))
     screenshot("04_verified_download")
 except Exception as error:
     checks.append({"name":"blocking_error","passed":False,"detail":repr(error)})
