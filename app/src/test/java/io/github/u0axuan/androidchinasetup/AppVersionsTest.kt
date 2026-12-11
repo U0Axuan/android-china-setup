@@ -13,4 +13,16 @@ class AppVersionsTest {
         assertFalse(AppVersions("1.0-beta2", "nightly").canInstall)
         assertFalse(AppVersions("1", "").canInstall)
     }
+
+    @Test fun osuChannelsUseTheDatedBuildNumber() {
+        assertEquals("更新", AppVersions("2026.1010.0", "2026.1117.0-lazer", true).action)
+        assertEquals("已是最新版", AppVersions("2026.1117.0", "2026.1117.0-lazer", true).action)
+        assertEquals("本机较新", AppVersions("2026.1204.0-tachyon", "2026.1117.0-lazer", true).action)
+    }
+    @Test fun starCountsUseCompactUnits() {
+        assertEquals("⭐️999", compactStars(999))
+        assertEquals("⭐️1K", compactStars(1000))
+        assertEquals("⭐️4.5K", compactStars(4500))
+        assertEquals("⭐️1M", compactStars(999999))
+    }
 }

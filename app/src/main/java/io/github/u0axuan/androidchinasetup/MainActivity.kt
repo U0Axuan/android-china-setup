@@ -65,15 +65,17 @@ class MainActivity : ComponentActivity() {
         var apps by remember { mutableStateOf(initialApps) }
         var installed by remember { mutableStateOf(emptyMap<String, String>()) }
         LaunchedEffect(apps, resumeGeneration) {
-            installed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val packages = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 apps.map { it.packageName }.filter { it.isNotBlank() }.distinct().mapNotNull { id ->
                     try {
                         @Suppress("DEPRECATION")
                         val info = packageManager.getPackageInfo(id, 0)
-                        id to info.versionName.orEmpty()
+                        id to (info.versionName.orEmpty() to info.longVersionCode)
                     } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
                 }.toMap()
             }
+            installed = packages.mapValues { it.value.first }
+            DownloadTask.installed(packages.mapValues { it.value.second })
         }
         val upstream = remember { UpstreamRepository(this) }
         var metadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
@@ -151,27 +153,27 @@ class MainActivity : ComponentActivity() {
             if (sourceId == id) chooseSource(DownloadSources.AUTO)
         }
 
-        fun startDownload(app: CatalogApp?, updating: Boolean) {
+        fun startDownload(app: CatalogApp?, updating: Boolean, preview: Boolean = false) {
             if (downloadBusy) return
             val repository = if (updating) SelfUpdater.REPOSITORY
                              else app?.repository.orEmpty()
             if (repository.isBlank()) return
-            detailName = null
             if (updating) settingsOpen = true
             DownloadTask.start(applicationContext, repository, app?.preferredApkRegex.orEmpty(),
-                updating, network(), sources(), app?.packageName.orEmpty())
+                updating, network(), sources(), app?.packageName.orEmpty(), preview)
         }
 
-        fun installDownloaded() {
-            val file = downloadedFile ?: return
+        fun installDownloaded(repo: String) {
+            val file = (if (repo == SelfUpdater.REPOSITORY) downloadedFile else DownloadTask.pending[repo]?.file) ?: return
             runCatching {
                 if (!packageManager.canRequestPackageInstalls()) {
                     downloader.openInstallSettings()
                     downloadText = "请允许安装未知应用，然后返回点击安装"
+                    DownloadTask.messages[repo] = downloadText
                 } else {
                     downloader.requestInstall(file)
                 }
-            }.onFailure { downloadText = "无法打开系统安装器：" + it.message }
+            }.onFailure { downloadText = "无法打开系统安装器：" + it.message; DownloadTask.messages[repo] = downloadText }
         }
 
         fun startBenchmark() {
@@ -317,9 +319,7 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                 if (!settingsOpen) {
                     CatalogHome(
-                        apps = apps, busy = downloadBusy, metadata = metadata, installed = installed, status = downloadText,
-                        percent = downloadPercent,
-                        ready = downloadedFile != null && !updateDownload,
+                        apps = apps, busy = downloadBusy, metadata = metadata, installed = installed,
                         onInstall = ::installDownloaded,
                         onVisible = { app ->
                             if (app.repository.isNotBlank() && seenMetadata.add(app.repository to app.logoPath)) {
@@ -371,7 +371,7 @@ class MainActivity : ComponentActivity() {
                         },
                         checkUpdate = ::checkUpdate,
                         downloadUpdate = { startDownload(null, true) },
-                        installUpdate = ::installDownloaded,
+                        installUpdate = { installDownloaded(SelfUpdater.REPOSITORY) },
                         openUrl = ::openWebsite
                     )
                 }
@@ -379,6 +379,7 @@ class MainActivity : ComponentActivity() {
                 if (app != null && !settingsOpen) {
                     CatalogDetail(
                         app = app, busy = downloadBusy, upstream = metadata[app.repository], installed = installed[app.packageName],
+                        onInstall = ::installDownloaded, onPreview = { startDownload(it, false, true) },
                         onDismiss = { detailName = null },
                         onDownload = { startDownload(it, false) },
                         openUrl = ::openWebsite

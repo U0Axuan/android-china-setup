@@ -21,7 +21,7 @@ data class NetworkOptions(
     val proxyPort: Int = 0
 )
 
-data class ReleaseAsset(val url: String, val name: String, val sha256: String?)
+data class ReleaseAsset(val url: String, val name: String, val sha256: String?, val size: Long = -1L)
 
 /**
  * Only GitHub-hosted releases are automatically resolved.
@@ -44,11 +44,12 @@ class ApkDownloader(private val context: Context) {
         }
     }
 
-    fun findLatestApk(repository: String, options: NetworkOptions, preferredApkRegex: String = ""): ReleaseAsset {
+    fun findLatestApk(repository: String, options: NetworkOptions, preferredApkRegex: String = "", preview: Boolean = false): ReleaseAsset {
         require(Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").matches(repository)) { "项目地址不合法" }
         val assets = try {
-            release(repository, options, preferredApkRegex).getJSONArray("assets")
+            release(repository, options, preferredApkRegex, preview).getJSONArray("assets")
         } catch (e: ReleaseLimit) {
+            if (preview) throw e
             webReleaseAssets(repository, options)
         }
         val candidates = mutableListOf<JSONObject>()
@@ -73,12 +74,12 @@ class ApkDownloader(private val context: Context) {
         val download = chosen.getString("browser_download_url")
         require(URL(download).host.equals("github.com", true)) { "发布资源来源不是 GitHub" }
         val digest = chosen.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
-        return ReleaseAsset(download, chosen.getString("name"), digest)
+        return ReleaseAsset(download, chosen.getString("name"), digest, chosen.optLong("size", -1L))
     }
 
     private class ReleaseLimit : Exception("GitHub 发布接口暂时限流")
 
-    internal fun release(repo: String, options: NetworkOptions, preferred: String): JSONObject {
+    internal fun release(repo: String, options: NetworkOptions, preferred: String, preview: Boolean = false): JSONObject {
         val base = "https://api.github.com/repos/$repo/releases"
         fun read(url: String): String {
             val conn = connection(url, options)
@@ -87,6 +88,19 @@ class ApkDownloader(private val context: Context) {
                 require(conn.responseCode == 200) { "无法获取项目发布信息：HTTP " + conn.responseCode }
                 return conn.inputStream.bufferedReader().use { it.readText() }
             } finally { conn.disconnect() }
+        }
+        if (preview) {
+            require(repo == "ppy/osu")
+            val list = org.json.JSONArray(read("$base?per_page=30"))
+            for (i in 0 until list.length()) {
+                val item = list.getJSONObject(i)
+                if (item.optBoolean("prerelease") && !item.optBoolean("draft") &&
+                    item.optString("tag_name").endsWith("-tachyon") &&
+                    (0 until item.getJSONArray("assets").length()).any { n ->
+                        item.getJSONArray("assets").getJSONObject(n).optString("name") == "sh.ppy.osulazer.apk"
+                    }) return item
+            }
+            error("上游近期没有可下载的 tachyon 预览版")
         }
         val latest = JSONObject(read("$base/latest"))
         if (preferred.isBlank()) return latest
@@ -262,7 +276,7 @@ class ApkDownloader(private val context: Context) {
         try {
             target.delete()
             require(connection.responseCode == 200) { "下载失败：HTTP " + connection.responseCode }
-            val total = connection.contentLengthLong
+            val total = connection.contentLengthLong.takeIf { it > 0 } ?: asset.size.takeIf { it > 0 } ?: -1L
             require(total <= 1024L * 1024 * 1024 || total == -1L) { "文件超过 1GB 限制" }
             if (total > 0) {
                 val freeBytes = android.os.StatFs(folder.absolutePath).availableBytes

@@ -66,8 +66,8 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 /** One keyed LazyColumn. No network or README parsing occurs during scrolling. */
 @Composable
 fun CatalogHome(
-    apps: List<CatalogApp>, busy: Boolean, status: String, percent: Int,
-    ready: Boolean, installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: () -> Unit,
+    apps: List<CatalogApp>, busy: Boolean,
+    installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
     val groups = remember(apps) { Catalog.grouped(apps) }
@@ -85,29 +85,6 @@ fun CatalogHome(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (busy || ready || status.contains("失败") || status.contains("签名")) {
-            item(key = "task", contentType = "status") {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("下载任务", fontWeight = FontWeight.SemiBold)
-                        Text(status, style = MaterialTheme.typography.bodySmall)
-                        if (busy) {
-                            LinearProgressIndicator(
-                                progress = { percent.coerceIn(0, 100) / 100f },
-                                modifier = Modifier.fillMaxWidth())
-                            Text("$percent%", style = MaterialTheme.typography.labelSmall)
-                        }
-                        if (ready && !busy) {
-                            Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) {
-                                Text("安装已下载 APK（系统确认）")
-                            }
-                        }
-                    }
-                }
-            }
-        }
         groups.forEach { (category, entries) ->
             item(key = "cat:$category", contentType = "category") {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
@@ -122,7 +99,7 @@ fun CatalogHome(
             }
             items(entries, key = { it.name }, contentType = { "app" }) { app ->
                 LaunchedEffect(app.repository, app.logoPath) { onVisible(app) }
-                CatalogRow(app, busy, metadata[app.repository], installed[app.packageName], onDetails, onDownload)
+                CatalogRow(app, busy, metadata[app.repository], installed[app.packageName], onInstall, onDetails, onDownload)
             }
         }
     }
@@ -131,60 +108,108 @@ fun CatalogHome(
 @Composable
 private fun CatalogRow(
     app: CatalogApp, busy: Boolean, upstream: UpstreamInfo?, installed: String?,
-    onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
+    onInstall: (String) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
-    val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion })
+    val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion }, app.repository == "ppy/osu")
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Row(Modifier.padding(start = 12.dp, top = 12.dp, end = 10.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            val verifiedIcon = upstream?.takeIf {
-                app.logoPath.isNotBlank() && it.logoPath == app.logoPath
-            }?.logo
-            var iconFailed by remember(verifiedIcon) { mutableStateOf(false) }
-            if (!verifiedIcon.isNullOrBlank() && !iconFailed) {
-                AsyncImage(
-                    model = verifiedIcon,
-                    contentDescription = null,
-                    onError = { iconFailed = true },
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
-                )
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(
-                Modifier.weight(1f)
-                    .sizeIn(minHeight = 48.dp)
-                    .clickable(onClickLabel = "查看" + app.name + "详情") { onDetails(app) },
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(app.name, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
-                if (app.canDownload || versions.description.isNotEmpty()) Text(versions.description.ifBlank { "上游版本待确认" }, style = MaterialTheme.typography.labelSmall)
-                upstream?.stars?.let { Text("★ " + it.toString() + " GitHub Stars", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary) }
-                Text(app.summary, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (app.notice.isNotBlank()) {
-                    Text(app.notice, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (app.risk == "high") MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.tertiary)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically) {
+                val verifiedIcon = upstream?.takeIf {
+                    app.logoPath.isNotBlank() && it.logoPath == app.logoPath
+                }?.logo
+                var iconFailed by remember(verifiedIcon) { mutableStateOf(false) }
+                if (!verifiedIcon.isNullOrBlank() && !iconFailed) {
+                    AsyncImage(
+                        model = verifiedIcon,
+                        contentDescription = null,
+                        onError = { iconFailed = true },
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                Column(
+                    Modifier.weight(1f)
+                        .sizeIn(minHeight = 48.dp)
+                        .clickable(onClickLabel = "查看" + app.name + "详情") { onDetails(app) },
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(app.name, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis)
+                    ProjectMetadata(versions, upstream?.stars, app.canDownload)
+                    Text(app.summary, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (app.notice.isNotBlank()) {
+                        Text(app.notice, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (app.risk == "high") MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.tertiary)
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
+                if (app.canDownload) {
+                    PackageAction(app, versions, busy, false, onInstall, onDownload)
+                } else {
+                    TextButton(onClick = { onDetails(app) },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text("查看") }
                 }
             }
-            Spacer(Modifier.width(4.dp))
-            if (app.canDownload) {
-                TextButton(onClick = { onDownload(app) }, enabled = !busy && versions.canInstall,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text(versions.action) }
-            } else {
-                TextButton(onClick = { onDetails(app) },
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text("查看") }
-            }
+            PackageProgress(app)
         }
+    }
+}
+
+@Composable
+private fun ProjectMetadata(versions: AppVersions, stars: Int?, downloadable: Boolean) {
+    val version = versions.description.ifBlank { if (downloadable) "上游版本待确认" else "" }
+    val text = listOfNotNull(version.takeIf { it.isNotBlank() }, stars?.let(::compactStars)).joinToString("  ·  ")
+    if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun PackageAction(app: CatalogApp, versions: AppVersions, busy: Boolean, detail: Boolean,
+                          install: (String) -> Unit, download: (CatalogApp) -> Unit) {
+    val repo = app.repository
+    val running = busy && DownloadTask.activeRepository == repo
+    val ready = DownloadTask.pending.containsKey(repo)
+    val failed = DownloadTask.messages[repo]?.startsWith("下载失败") == true
+    val label = when {
+        running -> "下载中"
+        ready -> "安装"
+        failed -> "重试"
+        detail && versions.action == "下载" -> "下载官方 APK"
+        else -> versions.action
+    }
+    val enabled = !running && (ready || (!busy && versions.canInstall))
+    val click = { if (ready) install(repo) else download(app) }
+    if (detail) {
+        Button(onClick = click, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
+    } else {
+        TextButton(onClick = click, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+    }
+}
+
+@Composable
+private fun PackageProgress(app: CatalogApp) {
+    val running = DownloadTask.downloadBusy && DownloadTask.activeRepository == app.repository
+    val message = DownloadTask.messages[app.repository]
+    if (running) {
+        val percent = DownloadTask.downloadPercent
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (percent < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+            Text(if (percent < 0) DownloadTask.downloadText else "下载进度 $percent%",
+                style = MaterialTheme.typography.labelSmall)
+        }
+    } else if (message != null) {
+        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -192,10 +217,11 @@ private fun CatalogRow(
 @Composable
 fun CatalogDetail(
     app: CatalogApp, busy: Boolean, upstream: UpstreamInfo?, installed: String?,
+    onInstall: (String) -> Unit, onPreview: (CatalogApp) -> Unit,
     onDismiss: () -> Unit, onDownload: (CatalogApp) -> Unit,
     openUrl: (String) -> Unit
 ) {
-    val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion })
+    val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion }, app.repository == "ppy/osu")
     val context = LocalContext.current.applicationContext
     val repo = remember(app.repository, app.readmeUrl) {
         app.repository.ifBlank {
@@ -248,21 +274,17 @@ fun CatalogDetail(
                     Text(app.name, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold)
                     Text(app.summary, style = MaterialTheme.typography.bodyLarge)
-                    upstream?.stars?.let {
-                        Text("★ " + it + " GitHub Stars",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    ProjectMetadata(versions, upstream?.stars, app.canDownload)
                     if (app.notice.isNotBlank()) {
                         Text(app.notice, style = MaterialTheme.typography.bodyMedium,
                             color = if (app.risk == "high") MaterialTheme.colorScheme.error
                                 else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (app.canDownload || versions.description.isNotEmpty()) Text(versions.description.ifBlank { "上游版本待确认" }, style = MaterialTheme.typography.bodySmall)
                     if (app.canDownload) {
-                        Button(onClick = { onDownload(app) }, enabled = !busy && versions.canInstall,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(if (installed == null) "下载官方 APK" else versions.action)
+                        PackageAction(app, versions, busy, true, onInstall, onDownload)
+                        PackageProgress(app)
+                        if (app.repository == "ppy/osu" && !busy) {
+                            TextButton(onClick = { onPreview(app) }) { Text("下载 tachyon 预览版") }
                         }
                     } else if (app.risk == "high") {
                         Text("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。",

@@ -33,6 +33,17 @@
     "releaseVersion": "0.32.3"
   },
   {
+    "name": "知乎--",
+    "category": "日常与效率",
+    "summary": "轻量的第三方知乎客户端，支持浏览、搜索与回答阅读。",
+    "readmeSnapshot": "知乎-- 支持原生与网页排版，可切换同题回答。安装时按设备架构选择上游 Android 安装包。",
+    "homepage": "https://github.com/huamurui/zhihu-minus-minus",
+    "readmeUrl": "https://github.com/huamurui/zhihu-minus-minus#readme",
+    "repository": "huamurui/zhihu-minus-minus",
+    "packageName": "com.huamu013.ZhihuMinusMinus",
+    "releaseVersion": "v0.10.1"
+  },
+  {
     "name": "X手势（XGesture）",
     "category": "日常与效率",
     "summary": "全局手势、单手指针、文字处理和悬浮操作工具。",
@@ -94,7 +105,7 @@
     "readmeUrl": "https://github.com/ppy/osu#readme",
     "repository": "ppy/osu",
     "preferredApkRegex": "^sh\\.ppy\\.osulazer\\.apk$",
-    "notice": "安装包约 500 MB；需要充足存储",
+    "notice": "正式版使用 lazer 渠道；详情页可单独选择 tachyon 预览版。建议通过 Wi-Fi 下载。",
     "packageName": "sh.ppy.osulazer",
     "releaseVersion": "2026.1117.0-lazer"
   },
