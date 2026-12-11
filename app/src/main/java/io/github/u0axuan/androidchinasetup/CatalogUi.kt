@@ -283,8 +283,8 @@ fun CatalogDetail(
                     if (app.canDownload) {
                         PackageAction(app, versions, busy, true, onInstall, onDownload)
                         PackageProgress(app)
-                        if (app.repository == "ppy/osu" && !busy) {
-                            TextButton(onClick = { onPreview(app) }) { Text("下载 tachyon 预览版") }
+                        if (app.repository == "ppy/osu") {
+                            TextButton(onClick = { onPreview(app) }, enabled = !busy) { Text("下载 tachyon 预览版") }
                         }
                     } else if (app.risk == "high") {
                         Text("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。",

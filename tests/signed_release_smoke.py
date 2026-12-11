@@ -181,7 +181,9 @@ try:
     tap(find(project))
     # A second tap at the same position must not schedule a second download.
     preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
-    button = bounds(find("下载 tachyon 预览版" if preview else "下载官方 APK"))
+    update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
+    label = "下载 tachyon 预览版" if preview else ("更新" if update else "下载官方 APK")
+    button = bounds(find(label))
     x, y = str((button[0]+button[2])//2), str((button[1]+button[3])//2)
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "input", "tap", x, y)
@@ -205,6 +207,7 @@ try:
         time.sleep(2)
     check("Official APK downloaded and validated in the signed app", ready, project + " detail install action")
     adb("shell", "input", "keyevent", "4")
+    time.sleep(1)
     find(project)
     root = dump("downloaded_row")
     # Verify both controls are in the same visible row, including on narrow screens.

@@ -69,7 +69,8 @@ jobs:
             adb shell pm clear io.github.u0axuan.androidchinasetup
             mkdir -p dist
             cp app/build/outputs/apk/debug/app-debug.apk dist/Android-China-Setup.apk
-            SMOKE_PREVIEW=1 python3 tests/signed_release_smoke.py
+            if [ "$EXPECTED_API" = 30 ]; then python3 tests/installed_versions.py --seed-update; fi
+            SMOKE_UPDATE=1 SMOKE_PREVIEW=1 python3 tests/signed_release_smoke.py
             adb exec-out run-as io.github.u0axuan.androidchinasetup cat cache/apk_downloads/${{ matrix.api-level == 35 && 'ppy@osu' || 'zhanghai@MaterialFiles' }}.apk > dist/downloaded.apk
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/downloaded.apk | grep -F "package: name='${{ matrix.api-level == 35 && 'sh.ppy.osulazer' || 'me.zhanghai.android.files' }}'"
             python3 tests/installed_versions.py
