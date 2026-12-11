@@ -5,13 +5,13 @@ on:
   pull_request:
     paths:
       - 'app/**'
-      - 'tests/cloud_smoke.py'
+      - 'tests/*.py'
       - '.github/workflows/emulator-test.yml'
   push:
     branches: [main]
     paths:
       - 'app/**'
-      - 'tests/cloud_smoke.py'
+      - 'tests/*.py'
       - '.github/workflows/emulator-test.yml'
 
 permissions:
@@ -30,6 +30,11 @@ jobs:
       EXPECTED_API: ${{ matrix.api-level }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Record the deployed catalog used by PR emulators
+        if: github.event_name == 'pull_request'
+        run: git show HEAD^1:catalog/apps.json > tests/deployed-apps.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
