@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-signed-v081.yml'
+      - 'tests/signed_release_smoke.py'
   workflow_dispatch:
 
 permissions:

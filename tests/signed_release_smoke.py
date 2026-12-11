@@ -72,8 +72,9 @@ def find(label, attempts=16):
     for i in range(attempts):
         root = dump("find_" + label + "_" + str(i))
         found = elements(root, label)
-        if found:
-            return found[0]
+        visible = [node for node in found if bounds(node)[3] - bounds(node)[1] >= 30]
+        if visible:
+            return visible[0]
         # Slow, overlapping swipes keep every row on screen for at least one dump.
         adb("shell", "input", "swipe", "520", "1450", "520", "850", "600")
     raise AssertionError("Cannot find " + label)
@@ -208,12 +209,22 @@ try:
     check("Official APK downloaded and validated in the signed app", ready, project + " detail install action")
     adb("shell", "input", "keyevent", "4")
     time.sleep(1)
-    find(project)
-    root = dump("downloaded_row")
-    # Verify both controls are in the same visible row, including on narrow screens.
-    rows = [n for n in root.iter("node") if elements(n, project) and
-            any(c.get("text") == "安装" for c in n.iter("node"))]
-    check("Install is next to the downloaded app", any(bounds(n)[3] - bounds(n)[1] < 500 for n in rows))
+    # A clipped title can be visible before the action itself enters the viewport.
+    for attempt in range(24):
+        root = dump("downloaded_row_" + str(attempt))
+        rows = [node for node in root.iter("node")
+                if bounds(node) and bounds(node)[3] - bounds(node)[1] < 500
+                and any(child.get("text") == project for child in node.iter("node"))
+                and any(child.get("text") == "安装" and child.get("enabled") == "true"
+                        for child in node.iter("node"))]
+        if rows:
+            break
+        titles = [node for node in root.iter("node") if node.get("text") == project]
+        if titles and bounds(titles[0])[1] < 450:
+            adb("shell", "input", "swipe", "520", "820", "520", "1110", "500")
+        else:
+            adb("shell", "input", "swipe", "520", "1450", "520", "1130", "500")
+    check("Install is next to the downloaded app", bool(rows), project)
     screenshot("04_verified_download")
 except Exception as error:
     checks.append({"name":"blocking_error","passed":False,"detail":repr(error)})
