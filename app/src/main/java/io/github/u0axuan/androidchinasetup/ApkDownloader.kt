@@ -49,8 +49,7 @@ class ApkDownloader(private val context: Context) {
         val assets = try {
             release(repository, options, preferredApkRegex, preview).getJSONArray("assets")
         } catch (e: ReleaseLimit) {
-            if (preview) throw e
-            webReleaseAssets(repository, options)
+            webReleaseAssets(repository, options, preview)
         }
         val candidates = mutableListOf<JSONObject>()
         for (i in 0 until assets.length()) {
@@ -123,16 +122,24 @@ class ApkDownloader(private val context: Context) {
     }
 
     // The public release page carries the same asset links and SHA-256 digests as the API.
-    private fun webReleaseAssets(repo: String, options: NetworkOptions): org.json.JSONArray {
+    private fun webReleaseAssets(repo: String, options: NetworkOptions, preview: Boolean): org.json.JSONArray {
         val base = "https://github.com/$repo/releases"
-        val latest = connection("$base/latest", options)
+        val latest = connection(if (preview) base else "$base/latest", options)
         val tag = try {
             latest.instanceFollowRedirects = false
             latest.setRequestProperty("Accept", "text/html")
+            if (preview) {
+                require(repo == "ppy/osu" && latest.responseCode == 200) { "无法读取 osu! 官方预览版列表" }
+                val pattern = Regex("""/ppy/osu/releases/tag/(\d{4}\.\d+\.\d+-tachyon)""")
+                latest.inputStream.use { org.jsoup.Jsoup.parse(it, "UTF-8", base) }.select("a[href]")
+                    .firstNotNullOfOrNull { pattern.matchEntire(it.attr("href"))?.groupValues?.get(1) }
+                    ?: error("未找到官方 tachyon 预览版")
+            } else {
             require(latest.responseCode in 300..399) { "无法确定官方发布版本" }
             val target = URL(URL("$base/latest"), latest.getHeaderField("Location")).toString()
             require(target.startsWith("$base/tag/")) { "发布版本链接无效" }
             target.removePrefix("$base/tag/")
+            }
         } finally { latest.disconnect() }
         val listing = connection("$base/expanded_assets/$tag", options)
         try {

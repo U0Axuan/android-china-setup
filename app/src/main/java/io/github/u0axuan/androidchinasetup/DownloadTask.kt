@@ -25,9 +25,27 @@ internal object DownloadTask {
     val pending = mutableStateMapOf<String, Pending>()
     val messages = mutableStateMapOf<String, String>()
 
-    fun installed(packageCodes: Map<String, Long>) {
+    private fun records(context: Context) = context.getSharedPreferences("pending-installs", Context.MODE_PRIVATE)
+    private fun savedApk(context: Context, repo: String) =
+        File(File(context.cacheDir, "apk_downloads"), repo.replace("/", "@") + ".apk")
+
+    fun restore(context: Context) {
+        for ((repo, record) in records(context).all) {
+            val file = savedApk(context, repo)
+            val fields = (record as? String)?.split('|')
+            val code = fields?.getOrNull(1)?.toLongOrNull()
+            if (fields != null && code != null && file.isFile && file.length() == fields.getOrNull(2)?.toLongOrNull()) {
+                pending[repo] = Pending(file, fields.first(), code)
+            } else {
+                records(context).edit().remove(repo).apply()
+            }
+        }
+    }
+
+    fun installed(context: Context, packageCodes: Map<String, Long>) {
         for ((repo, entry) in pending.toMap()) {
             if ((packageCodes[entry.packageId] ?: -1L) >= entry.code || !entry.file.exists()) {
+                records(context).edit().remove(repo).apply()
                 pending.remove(repo)
                 messages.remove(repo)
                 entry.file.delete()
@@ -89,10 +107,14 @@ internal object DownloadTask {
                     @Suppress("DEPRECATION")
                     val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
                         ?: error("无法读取 APK 版本")
-                    val destination = File(file.parentFile, repository.replace("/", "--") + ".apk")
+                    val destination = savedApk(context, repository)
                     require(file.renameTo(destination)) { "保存已校验的安装包失败" }
                     main.post {
-                        if (!updating) pending[repository] = Pending(destination, info.packageName, info.longVersionCode)
+                        if (!updating) {
+                            pending[repository] = Pending(destination, info.packageName, info.longVersionCode)
+                            records(context).edit().putString(repository,
+                                "${info.packageName}|${info.longVersionCode}|${destination.length()}").apply()
+                        }
                         downloadedFile = destination
                         downloadText = "APK 下载完成，等待 Android 系统安装确认"
                         downloadBusy = false

@@ -180,7 +180,8 @@ try:
     project = "osu! (lazer)" if sdk == 35 else "Material Files"
     tap(find(project))
     # A second tap at the same position must not schedule a second download.
-    button = bounds(find("下载官方 APK"))
+    preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
+    button = bounds(find("下载 tachyon 预览版" if preview else "下载官方 APK"))
     x, y = str((button[0]+button[2])//2), str((button[1]+button[3])//2)
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "input", "tap", x, y)

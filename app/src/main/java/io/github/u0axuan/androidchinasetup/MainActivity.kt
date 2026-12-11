@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val bundled = runCatching { Catalog.read(this) }.getOrDefault(emptyList())
         val apps = CatalogRepository.load(this, bundled)
+        DownloadTask.restore(this)
         MirrorRegistry.load(this)
         Thread { runCatching { MirrorRegistry.refreshDaily(this) } }.start()
         val prefs = getSharedPreferences("preferences", MODE_PRIVATE)
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
                 }.toMap()
             }
             installed = packages.mapValues { it.value.first }
-            DownloadTask.installed(packages.mapValues { it.value.second })
+            DownloadTask.installed(applicationContext, packages.mapValues { it.value.second })
         }
         val upstream = remember { UpstreamRepository(this) }
         var metadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
