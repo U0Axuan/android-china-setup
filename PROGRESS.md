@@ -1,7 +1,10 @@
-# v0.8.0 进度
+# v0.8.0 发布记录
 
-已核对 iDroid 的官方 AndroidManifest.xml 和 MyGoolApk 的 nsgo.yaml，确认 Android 包名及正式发行包。基线为 v0.7.4。验收范围见 TASKS.md。
+2026-12-11 发布。PR #8 已合并，两份应用目录均为 26 项。新应用为 iDroid 和 MyGoolApk。版本比较、包名查询、更新操作及包名核对已上线，应用和仓库使用新图标。
 
-已实现 26 项目录、已知版本快照和按需刷新、定向包名查询、前台恢复时重查、安装包身份核对和自适应图标。两份目录一致；本地目录验证和 CLI 自检通过。Android 构建、Lint、单测、双系统安装与更新回归交由 PR CI 验证。
+- [PR #8](https://github.com/U0Axuan/android-china-setup/pull/8) 的构建、单元测试、Lint、目录校验均已通过。
+- [Android 11 / 15 模拟器](https://github.com/U0Axuan/android-china-setup/actions/runs/48741963392) 各通过 83 项原有界面检查，并验证安装旧版显示“更新”、安装同版显示“已是最新版”。
+- [正式签名与升级验证](https://github.com/U0Axuan/android-china-setup/actions/runs/48801344112) 在两个系统上通过 v0.7.4 → v0.8.0 覆盖安装与官方 APK 下载校验。
+- [v0.8.0 发布页](https://github.com/U0Axuan/android-china-setup/releases/tag/v0.8.0) 提供签名 APK 及 SHA-256 校验文件。
 
-Android 11 与 15 的原有 83 项 UI 检查均已通过。新增安装状态测试首次因 CI 主机没有预设调试密钥而中断；已改为每次生成临时测试密钥，等待复验。
+版本号取自上游发布或已有快照。对缺少发行版本或版本格式不可比较的项目，保留已安装状态。本次验证使用模拟器。
