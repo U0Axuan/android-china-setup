@@ -30,6 +30,10 @@ def inspect(expected):
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
+    test_key = tmp / "fixture.p12"
+    run("keytool", "-genkeypair", "-keystore", test_key, "-storepass", "android",
+        "-keypass", "android", "-alias", "fixture", "-keyalg", "RSA", "-validity", "1",
+        "-dname", "CN=Catalog Test Fixture")
     run("adb", "shell", "pm", "clear", app)
     run("adb", "shell", "svc", "wifi", "disable")
     run("adb", "shell", "svc", "data", "disable")
@@ -41,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
             unsigned = tmp / f"unsigned{code}.apk"
             signed = tmp / f"signed{code}.apk"
             run(build/"aapt", "package", "-M", manifest, "-I", sdk/"platforms/android-35/android.jar", "-F", unsigned)
-            run(build/"apksigner", "sign", "--ks", Path.home()/".android/debug.keystore", "--ks-pass", "pass:android", "--out", signed, unsigned)
+            run(build/"apksigner", "sign", "--ks", test_key, "--ks-pass", "pass:android", "--out", signed, unsigned)
             run("adb", "install", "-r", signed)
             inspect(label)
     finally:
