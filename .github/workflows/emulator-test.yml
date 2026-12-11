@@ -67,6 +67,7 @@ jobs:
             python3 tests/signed_release_smoke.py
             adb exec-out run-as io.github.u0axuan.androidchinasetup cat cache/apk_downloads/pending.apk > dist/downloaded.apk
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/downloaded.apk | grep -F "package: name='me.zhanghai.android.files'"
+            python3 tests/installed_versions.py
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4

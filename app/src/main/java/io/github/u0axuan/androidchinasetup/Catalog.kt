@@ -20,7 +20,9 @@ data class CatalogApp(
     val risk: String = "",
     val downloadMode: String = "auto",
     val preferredApkRegex: String = "",
-    val logoPath: String = ""
+    val logoPath: String = "",
+    val packageName: String = "",
+    val releaseVersion: String = ""
 ) {
     val canDownload: Boolean get() =
         repository.isNotBlank() && downloadMode == "auto" && risk != "high"
@@ -90,7 +92,9 @@ object Catalog {
                 risk = item.optString("risk"),
                 downloadMode = item.optString("downloadMode", "auto"),
                 preferredApkRegex = item.optString("preferredApkRegex"),
-                logoPath = item.optString("logoPath")
+                logoPath = item.optString("logoPath"),
+                packageName = item.optString("packageName"),
+                releaseVersion = item.optString("releaseVersion")
             )
         }
         require(result.map { it.name }.distinct().size == result.size) { "应用名称重复" }
@@ -106,7 +110,8 @@ object Catalog {
                 app.downloadMode in setOf("auto", "external") &&
                 app.risk in setOf("", "caution", "high") &&
                 app.preferredApkRegex.length <= 160 &&
-                validLogoPath(app.logoPath) &&
+                validLogoPath(app.logoPath) && app.releaseVersion.length <= 80 &&
+                (app.packageName.isEmpty() || app.packageName.matches(Regex("""[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+"""))) &&
                 (app.logoPath.isBlank() || app.repository.isNotBlank()) &&
                 (app.repository.isNotBlank() || app.downloadMode == "external") &&
                 (app.risk != "high" || app.downloadMode == "external") &&

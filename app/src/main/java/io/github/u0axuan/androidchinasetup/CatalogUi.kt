@@ -67,7 +67,7 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 @Composable
 fun CatalogHome(
     apps: List<CatalogApp>, busy: Boolean, status: String, percent: Int,
-    ready: Boolean, metadata: Map<String, UpstreamInfo>, onInstall: () -> Unit,
+    ready: Boolean, installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: () -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
     val groups = remember(apps) { Catalog.grouped(apps) }
@@ -122,7 +122,7 @@ fun CatalogHome(
             }
             items(entries, key = { it.name }, contentType = { "app" }) { app ->
                 LaunchedEffect(app.repository, app.logoPath) { onVisible(app) }
-                CatalogRow(app, busy, metadata[app.repository], onDetails, onDownload)
+                CatalogRow(app, busy, metadata[app.repository], installed[app.packageName], onDetails, onDownload)
             }
         }
     }
@@ -130,9 +130,10 @@ fun CatalogHome(
 
 @Composable
 private fun CatalogRow(
-    app: CatalogApp, busy: Boolean, upstream: UpstreamInfo?,
+    app: CatalogApp, busy: Boolean, upstream: UpstreamInfo?, installed: String?,
     onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
+    val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion })
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -162,6 +163,7 @@ private fun CatalogRow(
                 Text(app.name, style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
+                if (versions.description.isNotEmpty()) Text(versions.description, style = MaterialTheme.typography.labelSmall)
                 upstream?.stars?.let { Text("★ " + it.toString() + " GitHub Stars", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary) }
                 Text(app.summary, style = MaterialTheme.typography.bodySmall,
@@ -176,8 +178,8 @@ private fun CatalogRow(
             }
             Spacer(Modifier.width(4.dp))
             if (app.canDownload) {
-                TextButton(onClick = { onDownload(app) }, enabled = !busy,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text("下载") }
+                TextButton(onClick = { onDownload(app) }, enabled = !busy && versions.canInstall,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text(versions.action) }
             } else {
                 TextButton(onClick = { onDetails(app) },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text("查看") }
@@ -189,10 +191,11 @@ private fun CatalogRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogDetail(
-    app: CatalogApp, busy: Boolean, upstream: UpstreamInfo?,
+    app: CatalogApp, busy: Boolean, upstream: UpstreamInfo?, installed: String?,
     onDismiss: () -> Unit, onDownload: (CatalogApp) -> Unit,
     openUrl: (String) -> Unit
 ) {
+    val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion })
     val context = LocalContext.current.applicationContext
     val repo = remember(app.repository, app.readmeUrl) {
         app.repository.ifBlank {
@@ -255,10 +258,11 @@ fun CatalogDetail(
                             color = if (app.risk == "high") MaterialTheme.colorScheme.error
                                 else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (versions.description.isNotEmpty()) Text(versions.description, style = MaterialTheme.typography.bodySmall)
                     if (app.canDownload) {
-                        Button(onClick = { onDownload(app) }, enabled = !busy,
+                        Button(onClick = { onDownload(app) }, enabled = !busy && versions.canInstall,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text("下载官方 APK")
+                            Text(if (installed == null) "下载官方 APK" else versions.action)
                         }
                     } else if (app.risk == "high") {
                         Text("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。",

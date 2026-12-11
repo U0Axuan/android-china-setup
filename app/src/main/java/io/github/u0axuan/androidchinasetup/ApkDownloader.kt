@@ -46,38 +46,66 @@ class ApkDownloader(private val context: Context) {
 
     fun findLatestApk(repository: String, options: NetworkOptions, preferredApkRegex: String = ""): ReleaseAsset {
         require(Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").matches(repository)) { "项目地址不合法" }
-        val api = "https://api.github.com/repos/" + repository + "/releases/latest"
-        val conn = connection(api, options)
-        try {
-            val assets = when (val status = conn.responseCode) {
-                200 -> JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).getJSONArray("assets")
-                403, 429 -> webReleaseAssets(repository, options)
-                else -> error("无法获取项目发布信息：HTTP $status")
+        val assets = try {
+            release(repository, options, preferredApkRegex).getJSONArray("assets")
+        } catch (e: ReleaseLimit) {
+            webReleaseAssets(repository, options)
+        }
+        val candidates = mutableListOf<JSONObject>()
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            val name = asset.optString("name").lowercase()
+            if (name.endsWith(".apk") && !name.contains("debug") &&
+                !name.contains("source")) {
+                candidates.add(asset)
             }
-            val candidates = mutableListOf<JSONObject>()
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                val name = asset.optString("name").lowercase()
-                if (name.endsWith(".apk") && !name.contains("debug") &&
-                    !name.contains("source")) {
-                    candidates.add(asset)
-                }
+        }
+        require(candidates.isNotEmpty()) { "无 APK 发布文件，请访问项目官网" }
+        // Prefer normal upstream signatures over distinct F-Droid distribution
+        // variants where both kinds exist. Never mix signatures on updates.
+        val ordinary = candidates.filter {
+            !it.optString("name").contains("fdroid", ignoreCase = true) &&
+            !it.optString("name").contains("google-play", ignoreCase = true)
+        }
+        val pool = ordinary.ifEmpty { candidates }
+        val name = ApkVariant.select(pool.map { it.getString("name") }, Build.SUPPORTED_ABIS.toList(), preferredApkRegex)
+        val chosen = pool.single { it.getString("name") == name }
+        val download = chosen.getString("browser_download_url")
+        require(URL(download).host.equals("github.com", true)) { "发布资源来源不是 GitHub" }
+        val digest = chosen.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
+        return ReleaseAsset(download, chosen.getString("name"), digest)
+    }
+
+    private class ReleaseLimit : Exception("GitHub 发布接口暂时限流")
+
+    internal fun release(repo: String, options: NetworkOptions, preferred: String): JSONObject {
+        val base = "https://api.github.com/repos/$repo/releases"
+        fun read(url: String): String {
+            val conn = connection(url, options)
+            try {
+                if (conn.responseCode in listOf(403, 429)) throw ReleaseLimit()
+                require(conn.responseCode == 200) { "无法获取项目发布信息：HTTP " + conn.responseCode }
+                return conn.inputStream.bufferedReader().use { it.readText() }
+            } finally { conn.disconnect() }
+        }
+        val latest = JSONObject(read("$base/latest"))
+        if (preferred.isBlank()) return latest
+        val pattern = Regex(preferred)
+        fun matches(release: JSONObject): Boolean {
+            val assets = release.getJSONArray("assets")
+            return (0 until assets.length()).any { pattern.matches(assets.getJSONObject(it).optString("name")) }
+        }
+        if (matches(latest)) return latest
+        // Some multi-platform projects publish separate tags for mobile, TV and desktop.
+        for (page in 1..5) {
+            val releases = org.json.JSONArray(read("$base?per_page=20&page=$page"))
+            for (i in 0 until releases.length()) {
+                val item = releases.getJSONObject(i)
+                if (!item.optBoolean("prerelease") && !item.optBoolean("draft") && matches(item)) return item
             }
-            require(candidates.isNotEmpty()) { "无 APK 发布文件，请访问项目官网" }
-            // Prefer normal upstream signatures over distinct F-Droid distribution
-            // variants where both kinds exist. Never mix signatures on updates.
-            val ordinary = candidates.filter {
-                !it.optString("name").contains("fdroid", ignoreCase = true) &&
-                !it.optString("name").contains("google-play", ignoreCase = true)
-            }
-            val pool = ordinary.ifEmpty { candidates }
-            val name = ApkVariant.select(pool.map { it.getString("name") }, Build.SUPPORTED_ABIS.toList(), preferredApkRegex)
-            val chosen = pool.single { it.getString("name") == name }
-            val download = chosen.getString("browser_download_url")
-            require(URL(download).host.equals("github.com", true)) { "发布资源来源不是 GitHub" }
-            val digest = chosen.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
-            return ReleaseAsset(download, chosen.getString("name"), digest)
-        } finally { conn.disconnect() }
+            if (releases.length() < 20) break
+        }
+        error("未找到包含指定 Android 安装包的正式版本")
     }
 
     // The public release page carries the same asset links and SHA-256 digests as the API.
