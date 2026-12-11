@@ -163,7 +163,7 @@ private fun CatalogRow(
                 Text(app.name, style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
-                if (versions.description.isNotEmpty()) Text(versions.description, style = MaterialTheme.typography.labelSmall)
+                if (app.canDownload || versions.description.isNotEmpty()) Text(versions.description.ifBlank { "上游版本待确认" }, style = MaterialTheme.typography.labelSmall)
                 upstream?.stars?.let { Text("★ " + it.toString() + " GitHub Stars", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary) }
                 Text(app.summary, style = MaterialTheme.typography.bodySmall,
@@ -258,7 +258,7 @@ fun CatalogDetail(
                             color = if (app.risk == "high") MaterialTheme.colorScheme.error
                                 else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (versions.description.isNotEmpty()) Text(versions.description, style = MaterialTheme.typography.bodySmall)
+                    if (app.canDownload || versions.description.isNotEmpty()) Text(versions.description.ifBlank { "上游版本待确认" }, style = MaterialTheme.typography.bodySmall)
                     if (app.canDownload) {
                         Button(onClick = { onDownload(app) }, enabled = !busy && versions.canInstall,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

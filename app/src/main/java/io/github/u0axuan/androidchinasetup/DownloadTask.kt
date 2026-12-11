@@ -45,9 +45,17 @@ internal object DownloadTask {
                 if (expectedPackage.isNotBlank()) {
                     @Suppress("DEPRECATION")
                     val archive = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
-                    if (archive?.packageName != expectedPackage) {
+                    if (archive == null || archive.packageName != expectedPackage) {
                         file.delete()
                         error("安装包与目录中的应用包名不匹配")
+                    }
+                    @Suppress("DEPRECATION")
+                    val installed = try {
+                        context.packageManager.getPackageInfo(expectedPackage, 0)
+                    } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
+                    if (installed != null && archive.longVersionCode < installed.longVersionCode) {
+                        file.delete()
+                        error("安装包版本低于本机版本")
                     }
                 }
                 if (updating && !SelfUpdater.matchingSigner(context, file)) {

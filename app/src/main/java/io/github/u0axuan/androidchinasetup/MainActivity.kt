@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -280,7 +281,8 @@ class MainActivity : ComponentActivity() {
                                 Image(
                                     painter = painterResource(R.drawable.ic_launcher_foreground),
                                     contentDescription = "Android China Setup Logo",
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(40.dp).background(
+                                        androidx.compose.ui.graphics.Color(0xFF21136D), MaterialTheme.shapes.small)
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }

@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import time
@@ -15,7 +14,7 @@ app = "io.github.u0axuan.androidchinasetup"
 pkg = "com.kingzcheung.xime"
 sdk = Path(os.environ["ANDROID_HOME"])
 build = sdk / "build-tools/35.0.0"
-version = next(x["releaseVersion"].lstrip("v") for x in json.loads(Path("app/src/main/assets/apps.json").read_text()) if x["packageName"] == pkg)
+version = next(x["releaseVersion"].lstrip("v") for x in json.loads(Path("app/src/main/assets/apps.json").read_text()) if x.get("packageName") == pkg)
 
 def inspect(expected):
     run("adb", "shell", "am", "start", "-W", "-n", app + "/.MainActivity")
