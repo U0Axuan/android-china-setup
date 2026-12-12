@@ -25,4 +25,10 @@ class AppVersionsTest {
         assertEquals("⭐️4.5K", compactStars(4500))
         assertEquals("⭐️1M", compactStars(999999))
     }
+
+    @Test fun highlightsOnlyNewerMajorVersions() {
+        assertTrue(AppVersions("1.19", "v2.0").majorUpdate)
+        assertFalse(AppVersions("1.19", "v1.20").majorUpdate)
+        assertFalse(AppVersions("2.0", "v1.20").majorUpdate)
+    }
 }

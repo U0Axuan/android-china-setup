@@ -22,17 +22,6 @@
     "packageName": "mark.via"
   },
   {
-    "name": "知乎++",
-    "category": "日常与效率",
-    "summary": "社区维护的第三方知乎客户端。",
-    "readmeSnapshot": "面向知乎阅读体验的第三方客户端，功能与兼容性以开发者说明为准。使用前可到原仓库核对授权及更新状态。",
-    "homepage": "https://github.com/zhihu-plus/android",
-    "readmeUrl": "https://github.com/zhihu-plus/android#readme",
-    "repository": "zhihu-plus/android",
-    "packageName": "com.github.zhihuplus",
-    "releaseVersion": "0.32.3"
-  },
-  {
     "name": "知乎--",
     "category": "日常与效率",
     "summary": "轻量的第三方知乎客户端，支持浏览、搜索与回答阅读。",

@@ -6,7 +6,6 @@
         <package android:name="com.huamu013.ZhihuMinusMinus"/>
         <package android:name="com.kingzcheung.xime"/>
         <package android:name="mark.via"/>
-        <package android:name="com.github.zhihuplus"/>
         <package android:name="com.slideindex.app"/>
         <package android:name="dev.tagmacro"/>
         <package android:name="io.github.ccch1mneyyy.dsh_app"/>

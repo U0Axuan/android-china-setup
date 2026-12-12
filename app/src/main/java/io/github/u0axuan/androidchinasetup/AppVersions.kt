@@ -25,10 +25,17 @@ internal class AppVersions(private val installed: String?, private val latest: S
         comparison == 0 -> "已是最新版"
         else -> "本机较新"
     }
+    val majorUpdate = comparison == 1 && installed?.let { local ->
+        val current = numbers(local)?.firstOrNull()
+        val next = numbers(latest)?.firstOrNull()
+        current != null && next != null && next > current
+    } == true
     val canInstall = installed == null || comparison == 1
-    val description = listOfNotNull(
-        latest.takeIf { it.isNotBlank() }?.let { "最新 $it" },
-        installed?.let { if (it.isBlank()) "已安装" else "本机 $it" }
+    val description get() = describe(false)
+
+    fun describe(english: Boolean) = listOfNotNull(
+        latest.takeIf { it.isNotBlank() }?.let { if (english) "Latest $it" else "最新 $it" },
+        installed?.let { if (it.isBlank()) { if (english) "Installed" else "已安装" } else if (english) "Installed $it" else "本机 $it" }
     ).joinToString(" · ")
 }
 

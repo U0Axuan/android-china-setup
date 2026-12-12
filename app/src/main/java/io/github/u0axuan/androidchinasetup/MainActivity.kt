@@ -63,6 +63,14 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun AppRoot(initialApps: List<CatalogApp>, prefs: SharedPreferences, version: String) {
+        var english by rememberSaveable { mutableStateOf(prefs.getBoolean("english", false)) }
+        var announcement by remember { mutableStateOf(Announcements.cached(applicationContext)) }
+        var dismissedAnnouncement by rememberSaveable { mutableStateOf("") }
+        LaunchedEffect(Unit) {
+            announcement = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                Announcements.refresh(applicationContext)
+            }
+        }
         var apps by remember { mutableStateOf(initialApps) }
         var installed by remember { mutableStateOf(emptyMap<String, String>()) }
         LaunchedEffect(apps, resumeGeneration) {
@@ -100,6 +108,10 @@ class MainActivity : ComponentActivity() {
                     synchronized(metadataPending) { metadataPending.remove(repository) }
                 }
             }.start()
+        }
+        LaunchedEffect(installed, apps) {
+            apps.filter { it.canDownload && it.packageName in installed }
+                .forEach { loadMetadata(it.repository) }
         }
         val downloader = remember { ApkDownloader(this) }
         val benchmark = remember { SourceBenchmarker() }
@@ -162,6 +174,22 @@ class MainActivity : ComponentActivity() {
             if (updating) settingsOpen = true
             DownloadTask.start(applicationContext, repository, app?.preferredApkRegex.orEmpty(),
                 updating, network(), sources(), app?.packageName.orEmpty(), preview)
+        }
+
+        val updates = apps.filter { app ->
+            val local = installed[app.packageName]
+            val latest = metadata[app.repository]?.version.orEmpty().ifBlank { app.releaseVersion }
+            app.canDownload && local != null &&
+                AppVersions(local, latest, app.repository == "ppy/osu").canInstall &&
+                app.repository !in DownloadTask.pending
+        }
+        var updateQueue by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+        LaunchedEffect(updateQueue, downloadBusy, apps) {
+            if (!downloadBusy && updateQueue.isNotEmpty()) {
+                val next = apps.firstOrNull { it.repository == updateQueue.first() }
+                updateQueue = ArrayList(updateQueue.drop(1))
+                if (next != null && next.repository !in DownloadTask.pending) startDownload(next, false)
+            }
         }
 
         fun installDownloaded(repo: String) {
@@ -275,116 +303,128 @@ class MainActivity : ComponentActivity() {
             if (downloadSettingsOpen) downloadSettingsOpen = false else settingsOpen = false
         }
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!settingsOpen) {
-                                Image(
-                                    painter = painterResource(R.drawable.ic_launcher_foreground),
-                                    contentDescription = "Android China Setup Logo",
-                                    modifier = Modifier.size(40.dp).background(
-                                        androidx.compose.ui.graphics.Color(0xFF21136D), MaterialTheme.shapes.small)
+        CompositionLocalProvider(LocalEnglish provides english) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!settingsOpen) {
+                                    Image(
+                                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                                        contentDescription = "Android China Setup Logo",
+                                        modifier = Modifier.size(40.dp).background(
+                                            androidx.compose.ui.graphics.Color(0xFF21136D), MaterialTheme.shapes.small)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    if (downloadSettingsOpen && settingsOpen) ui("下载与测速")
+                                    else if (settingsOpen) ui("设置") else "Android China Setup",
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.titleLarge
                                 )
-                                Spacer(Modifier.width(8.dp))
                             }
-                            Text(
-                                if (downloadSettingsOpen && settingsOpen) "下载与测速"
-                                else if (settingsOpen) "设置" else "Android China Setup",
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        if (settingsOpen) {
-                            IconButton(onClick = {
-                                if (downloadSettingsOpen) downloadSettingsOpen = false else settingsOpen = false
-                            }) {
-                                Icon(Icons.Default.ArrowBack,
-                                    contentDescription = if (downloadSettingsOpen) "返回设置" else "返回应用列表")
+                        },
+                        navigationIcon = {
+                            if (settingsOpen) {
+                                IconButton(onClick = {
+                                    if (downloadSettingsOpen) downloadSettingsOpen = false else settingsOpen = false
+                                }) {
+                                    Icon(Icons.Default.ArrowBack,
+                                        contentDescription = if (downloadSettingsOpen) ui("返回设置") else ui("返回应用列表"))
+                                }
                             }
-                        }
-                    },
-                    actions = {
-                        if (!settingsOpen) {
-                            IconButton(onClick = { settingsOpen = true }) {
-                                Icon(Icons.Default.Settings, contentDescription = "设置")
+                        },
+                        actions = {
+                            if (!settingsOpen) {
+                                IconButton(onClick = { settingsOpen = true }) {
+                                    Icon(Icons.Default.Settings, contentDescription = ui("设置"))
+                                }
                             }
                         }
-                    }
-                )
-            }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                if (!settingsOpen) {
-                    CatalogHome(
-                        apps = apps, busy = downloadBusy, metadata = metadata, installed = installed,
-                        onInstall = ::installDownloaded,
-                        onVisible = { app ->
-                            if (app.repository.isNotBlank() && seenMetadata.add(app.repository to app.logoPath)) {
-                                val changed = metadata[app.repository]?.logoPath != app.logoPath
-                                loadMetadata(app.repository, force = changed)
-                            }
-                        },
-                        onDetails = { detailName = it.name },
-                        onDownload = { startDownload(it, false) }
-                    )
-                } else {
-                    SettingsPage(
-                        downloadSettingsOpen = downloadSettingsOpen,
-                        setDownloadSettingsOpen = { downloadSettingsOpen = it },
-                        model = SettingsUiState(
-                            catalogCount = apps.size,
-                            catalogStatus = catalogStatus,
-                            catalogBusy = catalogBusy,
-                            selectedSource = sourceId, customSources = customs,
-                            probes = probes, speedText = speedText, speedBusy = speedBusy,
-                            proxyEnabled = proxy, proxyType = proxyType,
-                            proxyHost = host, proxyPort = port, version = version,
-                            updateText = updateStatus, updateBusy = updateBusy,
-                            newVersion = updateInfo,
-                            downloadBusy = downloadBusy && updateDownload,
-                            downloadStatus = if (updateDownload) downloadText else "",
-                            downloadPercent = downloadPercent,
-                            updateReady = updateDownload && downloadedFile != null
-                        ),
-                        refreshCatalog = { refreshCatalog(true) },
-                        chooseSource = ::chooseSource,
-                        addSource = ::addCustom, removeSource = ::removeCustom,
-                        startSpeedTest = ::startBenchmark,
-                        setProxy = {
-                            proxy = it
-                            prefs.edit().putBoolean("proxyEnabled", it).apply()
-                        },
-                        setProxyType = {
-                            proxyType = it
-                            prefs.edit().putString("proxyType", it).apply()
-                        },
-                        setProxyHost = {
-                            host = it
-                            prefs.edit().putString("proxyHost", it).apply()
-                        },
-                        setProxyPort = {
-                            port = it.filter(Char::isDigit)
-                            prefs.edit().putString("proxyPort", port).apply()
-                        },
-                        checkUpdate = ::checkUpdate,
-                        downloadUpdate = { startDownload(null, true) },
-                        installUpdate = { installDownloaded(SelfUpdater.REPOSITORY) },
-                        openUrl = ::openWebsite
                     )
                 }
-                val app = detail
-                if (app != null && !settingsOpen) {
-                    CatalogDetail(
-                        app = app, busy = downloadBusy, upstream = metadata[app.repository], installed = installed[app.packageName],
-                        onInstall = ::installDownloaded, onPreview = { startDownload(it, false, true) },
-                        onDismiss = { detailName = null },
-                        onDownload = { startDownload(it, false) },
-                        openUrl = ::openWebsite
-                    )
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                    if (!settingsOpen) {
+                        CatalogHome(
+                            apps = apps, busy = downloadBusy, metadata = metadata, installed = installed,
+                            updateCount = updates.size, queued = updateQueue.size,
+                            onUpdateAll = { updateQueue = ArrayList(updates.map { it.repository }) },
+                            announcement = announcement?.takeUnless { it.id == dismissedAnnouncement },
+                            onDismissAnnouncement = { dismissedAnnouncement = it },
+                            onStar = { openWebsite("https://github.com/${SelfUpdater.REPOSITORY}") },
+                            onInstall = ::installDownloaded,
+                            onVisible = { app ->
+                                if (app.repository.isNotBlank() && seenMetadata.add(app.repository to app.logoPath)) {
+                                    val changed = metadata[app.repository]?.logoPath != app.logoPath
+                                    loadMetadata(app.repository, force = changed)
+                                }
+                            },
+                            onDetails = { detailName = it.name },
+                            onDownload = { startDownload(it, false) }
+                        )
+                    } else {
+                        SettingsPage(
+                            downloadSettingsOpen = downloadSettingsOpen,
+                            setDownloadSettingsOpen = { downloadSettingsOpen = it },
+                            model = SettingsUiState(
+                                catalogCount = apps.size,
+                                catalogStatus = catalogStatus,
+                                catalogBusy = catalogBusy,
+                                selectedSource = sourceId, customSources = customs,
+                                probes = probes, speedText = speedText, speedBusy = speedBusy,
+                                proxyEnabled = proxy, proxyType = proxyType,
+                                proxyHost = host, proxyPort = port, version = version,
+                                updateText = updateStatus, updateBusy = updateBusy,
+                                newVersion = updateInfo,
+                                downloadBusy = downloadBusy && updateDownload,
+                                downloadStatus = if (updateDownload) downloadText else "",
+                                downloadPercent = downloadPercent,
+                                updateReady = updateDownload && downloadedFile != null
+                            ),
+                            english = english,
+                            setEnglish = {
+                                english = it
+                                prefs.edit().putBoolean("english", it).apply()
+                            },
+                            refreshCatalog = { refreshCatalog(true) },
+                            chooseSource = ::chooseSource,
+                            addSource = ::addCustom, removeSource = ::removeCustom,
+                            startSpeedTest = ::startBenchmark,
+                            setProxy = {
+                                proxy = it
+                                prefs.edit().putBoolean("proxyEnabled", it).apply()
+                            },
+                            setProxyType = {
+                                proxyType = it
+                                prefs.edit().putString("proxyType", it).apply()
+                            },
+                            setProxyHost = {
+                                host = it
+                                prefs.edit().putString("proxyHost", it).apply()
+                            },
+                            setProxyPort = {
+                                port = it.filter(Char::isDigit)
+                                prefs.edit().putString("proxyPort", port).apply()
+                            },
+                            checkUpdate = ::checkUpdate,
+                            downloadUpdate = { startDownload(null, true) },
+                            installUpdate = { installDownloaded(SelfUpdater.REPOSITORY) },
+                            openUrl = ::openWebsite
+                        )
+                    }
+                    val app = detail
+                    if (app != null && !settingsOpen) {
+                        CatalogDetail(
+                            app = app, busy = downloadBusy, upstream = metadata[app.repository], installed = installed[app.packageName],
+                            onInstall = ::installDownloaded, onPreview = { startDownload(it, false, true) },
+                            onDismiss = { detailName = null },
+                            onDownload = { startDownload(it, false) },
+                            openUrl = ::openWebsite
+                        )
+                    }
                 }
             }
         }

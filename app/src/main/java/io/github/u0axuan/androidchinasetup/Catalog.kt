@@ -117,6 +117,6 @@ object Catalog {
                 (app.risk != "high" || app.downloadMode == "external") &&
                 (app.name !in highRiskNames || app.risk == "high")
         }) { "清单字段或 URL 不符合安全约束" }
-        return result
+        return result.filterNot { it.repository.equals("zhihu-plus/android", ignoreCase = true) || it.name == "知乎++" }
     }
 }
