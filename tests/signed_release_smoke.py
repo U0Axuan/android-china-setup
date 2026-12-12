@@ -68,10 +68,11 @@ def dump(name):
         return root
     raise RuntimeError("Unable to dump release UI")
 
-def find(label, attempts=16):
+def find(label, attempts=16, exact=False):
     for i in range(attempts):
         root = dump("find_" + label + "_" + str(i))
-        found = elements(root, label)
+        found = ([n for n in root.iter("node") if label in (n.get("text"), n.get("content-desc"))]
+                 if exact else elements(root, label))
         visible = [node for node in found if bounds(node)[3] - bounds(node)[1] >= 30]
         if visible:
             return visible[0]
@@ -184,7 +185,9 @@ try:
     preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
     update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
     label = "下载 tachyon 预览版" if preview else ("更新" if update else "下载官方 APK")
-    button = bounds(find(label))
+    if update:
+        check("Major update badge shown", bool(elements(dump("major_upgrade"), "大版本更新")))
+    button = bounds(find(label, exact=True))
     x, y = str((button[0]+button[2])//2), str((button[1]+button[3])//2)
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "input", "tap", x, y)
