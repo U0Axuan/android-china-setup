@@ -98,14 +98,6 @@ fun SettingsPage(
                 }
             }
         }
-        item(key = "announcements") {
-            SettingsPanel(ui("公告")) {
-                if (announcementHidden) {
-                    TextButton(onClick = restoreAnnouncement) { Text(ui("恢复首页公告")) }
-                }
-                TextButton(onClick = openAnnouncementHistory) { Text(ui("历史公告")) }
-            }
-        }
         item(key = "catalog-refresh") {
             SettingsPanel(ui("应用目录")) {
                 Text(if (english) "${model.catalogCount} open-source apps" else "已收录 ${model.catalogCount} 个开源项目",
@@ -134,6 +126,14 @@ fun SettingsPage(
                 Button(onClick = {
                     openUrl("https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml")
                 }, modifier = Modifier.fillMaxWidth()) { Text(ui("登录 GitHub · 提交应用推荐")) }
+            }
+        }
+        item(key = "announcements") {
+            SettingsPanel(ui("公告")) {
+                if (announcementHidden) {
+                    TextButton(onClick = restoreAnnouncement) { Text(ui("恢复首页公告")) }
+                }
+                TextButton(onClick = openAnnouncementHistory) { Text(ui("历史公告")) }
             }
         }
         }

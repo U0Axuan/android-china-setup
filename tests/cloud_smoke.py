@@ -307,7 +307,7 @@ try:
     assert_check("Settings opened",bool(matches(root,"进入下载与测速")))
     assert_check("Online catalog controls shown",bool(matches(root,"刷新应用目录")))
     assert_check("Online catalog count shown",catalog_count_visible(root, "已收录 {count} 个开源项目"))
-    assert_check("Recommendation issue entry",bool(matches(root,"提交应用推荐")))
+    assert_check("Recommendation issue entry",find("提交应用推荐", attempts=4) is not None)
     click("进入下载与测速")
     assert_check("Speed test in secondary menu",bool(matches(dump("06_download_menu"),"开始测速")))
     assert_check("Auto mirror selector",bool(matches(dump("06_mirrors"),"智能优选")))

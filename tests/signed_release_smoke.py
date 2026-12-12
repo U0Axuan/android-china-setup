@@ -132,7 +132,7 @@ try:
     root=dump("02_release_settings")
     check("Settings shows second-level download controls",bool(elements(root,"进入下载与测速")))
     check("Settings includes online catalog refresh",bool(elements(root,"刷新应用目录")))
-    check("GitHub recommendation entry present",bool(elements(root,"提交应用推荐")))
+    check("GitHub recommendation entry present", bool(elements(root,"提交应用推荐")) or find("提交应用推荐", attempts=4) is not None)
     screenshot("02_release_settings")
     for attempt in range(7):
         root=dump("02_download_submenu_attempt_"+str(attempt))
