@@ -101,7 +101,12 @@ private val englishLabels = mapOf(
     "正在检查最新发布版本…" to "Checking the latest release…",
     "正在从 GitHub 更新目录…" to "Refreshing the catalog from GitHub…",
     "目录更新失败，已保留离线内容" to "Catalog refresh failed. Showing offline content.",
-    "请选择" to "Select",
+    "下载失败" to "Download failed",
+    "正在获取官方发布信息…" to "Fetching release details…",
+    "请允许安装未知应用，然后返回点击安装" to "Allow installs from this app, then tap Install again",
+    "欢迎提交原作者开源项目。必须登录 GitHub，填写原始 GitHub 仓库地址，并提供许可证、发行记录、最近维护及安全检查依据。" to "Sign in to GitHub and share the original repository, license, releases and maintenance details.",
+    "测速从 GitHub Release 读取样本，显示连接延迟及约 128 KB 采样速率。" to "Tests measure latency and the transfer speed of a small GitHub release sample.",
+    "第三方镜像仅在有官方 SHA-256 的情况下启用；测速是短时估算，不能保证长期速度。" to "Third-party mirrors require an official SHA-256 checksum. Speed results are short-term estimates.",
     "项目默认" to "Project default",
     "简体中文" to "Simplified Chinese",
     "英语" to "English"

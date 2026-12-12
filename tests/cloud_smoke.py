@@ -176,6 +176,22 @@ try:
         "android.widget.CheckBox" for n in root.iter("node")))
     shot("01_category_home")
 
+    assert_check("Bulk update action visible", find("一键更新", attempts=4) is not None)
+    assert_check("Star action visible", find("给项目点 Star", attempts=4) is not None)
+    click("隐藏", True)
+    assert_check("Announcement hidden for this session", not matches(dump("hidden_announcement"), "隐藏", True))
+    click("设置", True)
+    click("English", True)
+    assert_check("English settings applied", find("Refresh catalog", True, attempts=4) is not None)
+    click("Back to catalog")
+    assert_check("English home applied", find("Open-source Android apps", True, attempts=4) is not None)
+    click("Settings", True)
+    click("简体中文", True)
+    click("返回应用列表")
+    assert_check("Original announcement stays hidden after language change",
+                 not matches(dump("announcement_after_locale"), "隐藏", True))
+
+
     # Browse first detail: compact readme snapshot and canonical project links.
     click("曦码输入法")
     root=dump("02_readme_sheet")
@@ -203,12 +219,13 @@ try:
     categories=["日常与效率","游戏与影音","网络与连接",
                 "应用与文件","系统与调试","高级与 Root"]
     projects=["osu! (lazer)","DroidDeck","TagMacro","Canta",
-              "DirtyFrag","KSuRoot","LocalSend"]
+              "DirtyFrag","KSuRoot","LocalSend","知乎--"]
     seen_categories=set()
     seen_projects=set()
     for direction in (True,False):
         for step in range(15):
             screen=dump("scan_"+str(direction)+"_"+str(step))
+            assert not matches(screen, "知乎++", True), "Removed Zhihu++ is visible"
             seen_categories.update(c for c in categories if matches(screen,c))
             seen_projects.update(p for p in projects if matches(screen,p))
             if len(seen_categories)==len(categories) and len(seen_projects)==len(projects):

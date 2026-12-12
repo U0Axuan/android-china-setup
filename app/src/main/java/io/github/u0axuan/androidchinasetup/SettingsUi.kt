@@ -119,7 +119,7 @@ fun SettingsPage(
         }
         item(key = "recommend-app") {
             SettingsPanel(ui("推荐开源应用")) {
-                Text("欢迎提交原作者开源项目。必须登录 GitHub，填写原始 GitHub 仓库地址，并提供许可证、发行记录、最近维护及安全检查依据。", style = MaterialTheme.typography.bodySmall)
+                Text(ui("欢迎提交原作者开源项目。必须登录 GitHub，填写原始 GitHub 仓库地址，并提供许可证、发行记录、最近维护及安全检查依据。"), style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     openUrl("https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml")
                 }, modifier = Modifier.fillMaxWidth()) { Text(ui("登录 GitHub · 提交应用推荐")) }
@@ -129,7 +129,7 @@ fun SettingsPage(
         if (downloadSettingsOpen) {
         item(key = "speed-card") {
             SettingsPanel(ui("下载加速与测速")) {
-                Text("测速从 GitHub Release 读取样本，显示连接延迟及约 128 KB 采样速率。",
+                Text(ui("测速从 GitHub Release 读取样本，显示连接延迟及约 128 KB 采样速率。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(
@@ -237,7 +237,7 @@ fun SettingsPage(
                 TextButton(onClick = { openUrl(DownloadSources.CATALOG_PAGE) }) {
                     Text(ui("HiWiki 加速源参考列表"))
                 }
-                Text("第三方镜像仅在有官方 SHA-256 的情况下启用；测速是短时估算，不能保证长期速度。",
+                Text(ui("第三方镜像仅在有官方 SHA-256 的情况下启用；测速是短时估算，不能保证长期速度。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
