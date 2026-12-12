@@ -184,11 +184,20 @@ try:
     tap(find("GitHub 官方直连"))
     tap(find("返回设置"))
     tap(find("返回应用列表"))
+    update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
+    if update:
+        tap(find("一键更新", exact=True))
+        confirmation = dump("bulk_update_confirmation")
+        check("Bulk update asks before downloading",
+              bool(elements(confirmation, "确认一键更新"))
+              and bool(elements(confirmation, "Material Files")))
+        tap(find("取消", exact=True))
+        check("Cancelling confirmation returns to catalog",
+              not elements(dump("bulk_update_dismissed"), "确认一键更新"))
     project = "osu! (lazer)" if sdk == 35 else "Material Files"
     tap(find(project))
     # A second tap at the same position must not schedule a second download.
     preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
-    update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
     label = "下载 tachyon 预览版" if preview else ("更新" if update else "下载官方 APK")
     if update:
         check("Major update badge shown", bool(elements(dump("major_upgrade"), "大版本更新")))
