@@ -9,13 +9,13 @@ data class Announcement(val id: String, val zh: String, val en: String) {
     fun message(english: Boolean) = if (english) en.ifBlank { zh } else zh.ifBlank { en }
 }
 
+internal data class AnnouncementFeed(val current: Announcement?, val history: List<Announcement>)
+
 internal object Announcements {
     private const val URL_PATH =
         "https://raw.githubusercontent.com/U0Axuan/android-china-setup/main/catalog/announcement.json"
 
-    private fun parse(raw: String): Announcement? {
-        val json = JSONObject(raw)
-        if (!json.optBoolean("active")) return null
+    private fun entry(json: JSONObject): Announcement {
         val id = json.getString("id")
         val zh = json.optString("zh").trim()
         val en = json.optString("en").trim()
@@ -24,13 +24,25 @@ internal object Announcements {
         return Announcement(id, zh, en)
     }
 
-    fun cached(context: Context): Announcement? {
-        val raw = context.getSharedPreferences("announcement", Context.MODE_PRIVATE).getString("json", null)
-            ?: context.assets.open("announcement.json").bufferedReader().use { it.readText() }
-        return runCatching { parse(raw) }.getOrNull()
+    private fun parse(raw: String): AnnouncementFeed {
+        val json = JSONObject(raw)
+        val current = if (json.optBoolean("active")) entry(json) else null
+        val archive = json.optJSONArray("history")
+        val history = List(minOf(archive?.length() ?: 0, 40)) { entry(archive!!.getJSONObject(it)) }
+        return AnnouncementFeed(current, (listOfNotNull(current) + history).distinctBy { it.id })
     }
 
-    fun refresh(context: Context): Announcement? = runCatching {
+    private fun bundled(context: Context): AnnouncementFeed =
+        context.assets.open("announcement.json").bufferedReader().use { parse(it.readText()) }
+
+    fun cached(context: Context): AnnouncementFeed {
+        val raw = context.getSharedPreferences("announcement", Context.MODE_PRIVATE).getString("json", null)
+        val local = bundled(context)
+        val remote = raw?.let { runCatching { parse(it) }.getOrNull() } ?: return local
+        return remote.copy(history = (remote.history + local.history).distinctBy { it.id })
+    }
+
+    fun refresh(context: Context): AnnouncementFeed = runCatching {
         val connection = URL(URL_PATH).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 5000
@@ -42,14 +54,14 @@ internal object Announcements {
                 while (true) {
                     val n = stream.read(chunk)
                     if (n < 0) break
-                    require(bytes.size() + n <= 4096)
+                    require(bytes.size() + n <= 24576)
                     bytes.write(chunk, 0, n)
                 }
                 bytes.toString("UTF-8")
             }
             val announcement = parse(raw)
             context.getSharedPreferences("announcement", Context.MODE_PRIVATE).edit().putString("json", raw).apply()
-            announcement
+            announcement.copy(history = (announcement.history + bundled(context).history).distinctBy { it.id })
         } finally { connection.disconnect() }
     }.getOrElse { cached(context) }
 }

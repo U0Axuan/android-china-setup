@@ -180,7 +180,7 @@ try:
     update_button = matches(header, "一键更新", True)[0]
     settings_button = matches(header, "设置", True)[0]
     assert_check("Bulk update is left of settings", bounds(update_button)[2] <= bounds(settings_button)[2])
-    assert_check("Star action visible", find("给项目点 Star", attempts=4) is not None)
+    assert_check("Home Star row removed", not matches(header, "给项目点 Star"))
     click("隐藏", True)
     assert_check("Announcement hidden for this session", not matches(dump("hidden_announcement"), "隐藏", True))
     click("设置", True)
@@ -190,11 +190,12 @@ try:
     assert_check("English home applied", find("Open-source Android apps", True, attempts=4) is not None)
     click("Settings", True)
     click("简体中文", True)
+    click("历史公告", True)
+    assert_check("Announcement history opens", find("关闭", True, attempts=3) is not None)
+    click("关闭", True)
+    click("恢复首页公告", True)
     click("返回应用列表")
-    assert_check("Original announcement stays hidden after language change",
-                 bool(matches(dump("announcement_after_locale"), "展开公告", True)))
-    click("展开公告", True)
-    assert_check("Announcement can be reopened", find("隐藏", True, attempts=3) is not None)
+    assert_check("Announcement restored from settings", find("隐藏", True, attempts=4) is not None)
 
     # Drag past the top and require a new cloud fetch result.
     dimensions = re.findall(r"\d+x\d+", adb("shell", "wm", "size").stdout)
@@ -212,6 +213,11 @@ try:
     assert_check("Top pull refresh reaches cloud fetch", bool(matches(refreshed, "云端目录已刷新")
                  or matches(refreshed, "目录更新失败，已保留离线内容")))
 
+
+    time.sleep(6)
+    after_snackbar = dump("after_refresh_snackbar")
+    assert_check("Refresh message clears automatically", not matches(after_snackbar, "云端目录已刷新")
+                 and not matches(after_snackbar, "目录更新失败，已保留离线内容"))
 
     # Browse first detail: compact readme snapshot and canonical project links.
     click("曦码输入法")

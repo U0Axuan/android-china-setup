@@ -70,9 +70,8 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 fun CatalogHome(
     apps: List<CatalogApp>, busy: Boolean,
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
-    refreshing: Boolean, onRefresh: () -> Unit, refreshFeedback: String,
-    announcement: Announcement?, announcementHidden: Boolean, onToggleAnnouncement: () -> Unit,
-    onStar: () -> Unit,
+    refreshing: Boolean, onRefresh: () -> Unit,
+    announcement: Announcement?, onHideAnnouncement: () -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
     val groups = remember(apps) { Catalog.grouped(apps) }
@@ -96,24 +95,15 @@ fun CatalogHome(
                 item(key = "announcement") {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (announcementHidden) ui("公告已隐藏") else notice.message(LocalEnglish.current),
+                            Text(notice.message(LocalEnglish.current),
                                 Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = onToggleAnnouncement) {
-                                Text(if (announcementHidden) ui("展开公告") else ui("隐藏"))
+                            TextButton(onClick = onHideAnnouncement) {
+                                Text(ui("隐藏"))
                             }
                         }
                     }
                 }
-            }
-            if (refreshFeedback.isNotBlank()) {
-                item(key = "cloud-refresh") {
-                    Text(ui(refreshFeedback), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            item(key = "catalog-actions") {
-                TextButton(onClick = onStar) { Text(ui("⭐ 给项目点 Star")) }
             }
             groups.forEach { (category, entries) ->
                 item(key = "cat:$category", contentType = "category") {
@@ -244,10 +234,46 @@ private fun PackageProgress(app: CatalogApp) {
             else LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
             Text(if (percent < 0) DownloadTask.downloadText else "下载进度 $percent%",
                 style = MaterialTheme.typography.labelSmall)
+            TransferActions()
         }
     } else if (message != null) {
         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+internal fun TransferActions() {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val cancelling = DownloadTask.cancelled
+        val paused = DownloadTask.paused
+        TextButton(onClick = DownloadTask::togglePause, enabled = !cancelling) {
+            Text(ui(if (paused) "继续下载" else "暂停下载"))
+        }
+        TextButton(onClick = DownloadTask::cancel, enabled = !cancelling) {
+            Text(ui(if (cancelling) "正在取消…" else "取消下载"))
+        }
+    }
+}
+
+@Composable
+internal fun AnnouncementHistoryDialog(history: List<Announcement>, dismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(ui("历史公告")) },
+        text = {
+            Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (history.isEmpty()) Text(ui("暂无公告"))
+                history.forEach { entry ->
+                    Column {
+                        if (entry.id.startsWith("v")) Text(entry.id, style = MaterialTheme.typography.titleSmall)
+                        Text(entry.message(LocalEnglish.current))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = dismiss) { Text(ui("关闭")) } }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

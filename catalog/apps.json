@@ -370,5 +370,17 @@
     "releaseVersion": "v0.8.3",
     "notice": "自更新时核对安装包签名。",
     "preferredApkRegex": "^Android-China-Setup\\.apk$"
+  },
+  {
+    "name": "MaaMeow",
+    "category": "游戏与影音",
+    "summary": "在安卓设备上原生运行 MAA，管理明日方舟的日常任务。",
+    "readmeSnapshot": "MaaMeow 是 MAA 的 Android 客户端，提供本地任务管理。配置与权限要求请查看上游文档。",
+    "homepage": "https://github.com/Aliothmoon/MAA-Meow",
+    "readmeUrl": "https://github.com/Aliothmoon/MAA-Meow#readme",
+    "repository": "Aliothmoon/MAA-Meow",
+    "packageName": "com.aliothmoon.maameow",
+    "releaseVersion": "v0.29.1",
+    "preferredApkRegex": "^MaaMeow-v[0-9.]+-(?:arm64-v8a|x64|universal)\\.apk$"
   }
 ]

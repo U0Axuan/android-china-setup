@@ -10,6 +10,20 @@ internal fun ui(chinese: String): String =
     if (LocalEnglish.current) englishLabels[chinese] ?: chinese else chinese
 
 private val englishLabels = mapOf(
+    "公告" to "Announcements",
+    "恢复首页公告" to "Restore home announcement",
+    "历史公告" to "Announcement history",
+    "暂无公告" to "No announcements yet",
+    "关闭" to "Close",
+    "确认一键更新" to "Confirm bulk update",
+    "将依次下载以下应用，请在应用卡片确认安装。" to "These apps will download in order. Confirm installation on each app card.",
+    "开始下载" to "Start downloads",
+    "取消" to "Cancel",
+    "暂停下载" to "Pause",
+    "继续下载" to "Resume",
+    "取消下载" to "Cancel download",
+    "正在取消…" to "Cancelling…",
+    "下载已取消" to "Download cancelled",
     "公告已隐藏" to "Announcement hidden",
     "展开公告" to "Show announcement",
     "云端目录已刷新" to "Cloud catalog refreshed",

@@ -172,6 +172,11 @@ try:
     check("App process remains alive",bool(pid))
     screenshot("03_release_home_back")
 
+    # The PR matrix runs the real third-party download. The publish gate checks
+    # the signed artifact, version upgrade and navigation on both Android APIs.
+    if os.environ.get("SIGNED_UPGRADE_ONLY") == "1":
+        raise SystemExit(0)
+
     # Exercise the real release downloader, including its APK parsing and
     # official checksum validation. Do not install the third-party application.
     tap(find("设置"))

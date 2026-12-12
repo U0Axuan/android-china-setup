@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
+        <package android:name="com.aliothmoon.maameow"/>
         <package android:name="com.predidit.kazumi"/>
         <package android:name="li.songe.gkd"/>
         <package android:name="com.abhishek.zerodroid"/>

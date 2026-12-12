@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -64,10 +66,13 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun AppRoot(initialApps: List<CatalogApp>, prefs: SharedPreferences, version: String) {
         var english by rememberSaveable { mutableStateOf(prefs.getBoolean("english", false)) }
-        var announcement by remember { mutableStateOf(Announcements.cached(applicationContext)) }
-        var dismissedAnnouncement by rememberSaveable { mutableStateOf("") }
+        var announcementFeed by remember { mutableStateOf(Announcements.cached(applicationContext)) }
+        var dismissedAnnouncement by remember { mutableStateOf(prefs.getString("hiddenAnnouncement", "").orEmpty()) }
+        val announcement = announcementFeed.current
+        var showAnnouncementHistory by rememberSaveable { mutableStateOf(false) }
+        var confirmUpdates by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
-            announcement = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            announcementFeed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 Announcements.refresh(applicationContext)
             }
         }
@@ -188,7 +193,11 @@ class MainActivity : ComponentActivity() {
             if (!downloadBusy && updateQueue.isNotEmpty()) {
                 val next = apps.firstOrNull { it.repository == updateQueue.first() }
                 updateQueue = ArrayList(updateQueue.drop(1))
-                if (next != null && next.repository !in DownloadTask.pending) startDownload(next, false)
+                if (DownloadTask.cancelled) {
+                    updateQueue = arrayListOf()
+                } else if (next != null && next.repository !in DownloadTask.pending) {
+                    startDownload(next, false)
+                }
             }
         }
 
@@ -273,6 +282,20 @@ class MainActivity : ComponentActivity() {
         }
 
         var refreshFeedback by remember { mutableStateOf("") }
+        val snackbar = remember { SnackbarHostState() }
+        val feedbackText = if (english) {
+            when (refreshFeedback) {
+                "云端目录已刷新" -> "Cloud catalog refreshed"
+                "目录更新失败，已保留离线内容" -> "Refresh failed. Showing offline content."
+                else -> ""
+            }
+        } else refreshFeedback
+        LaunchedEffect(feedbackText) {
+            if (feedbackText.isNotBlank()) {
+                snackbar.showSnackbar(feedbackText, duration = SnackbarDuration.Short)
+                refreshFeedback = ""
+            }
+        }
         fun refreshCatalog(manual: Boolean, fromHome: Boolean = false) {
             if (catalogBusy) return
             if (!manual && !CatalogRepository.shouldAutoRefresh(this)) return
@@ -283,7 +306,7 @@ class MainActivity : ComponentActivity() {
             Thread {
                 if (manual) {
                     val latestNotice = Announcements.refresh(applicationContext)
-                    runOnUiThread { announcement = latestNotice }
+                    runOnUiThread { announcementFeed = latestNotice }
                 }
                 try {
                     val result = CatalogRepository.refresh(this, net)
@@ -315,6 +338,7 @@ class MainActivity : ComponentActivity() {
 
         CompositionLocalProvider(LocalEnglish provides english) {
             Scaffold(
+                snackbarHost = { SnackbarHost(snackbar) },
                 topBar = {
                     TopAppBar(
                         title = {
@@ -350,7 +374,7 @@ class MainActivity : ComponentActivity() {
                             if (!settingsOpen) {
                                 val updateLabel = ui("一键更新")
                                 IconButton(
-                                    onClick = { updateQueue = ArrayList(updates.map { it.repository }) },
+                                    onClick = { confirmUpdates = true },
                                     enabled = !downloadBusy && updateQueue.isEmpty() && updates.isNotEmpty()
                                 ) {
                                     BadgedBox(badge = {
@@ -373,13 +397,11 @@ class MainActivity : ComponentActivity() {
                         CatalogHome(
                             apps = apps, busy = downloadBusy, metadata = metadata, installed = installed,
                             refreshing = catalogBusy, onRefresh = { refreshCatalog(true, fromHome = true) },
-                            refreshFeedback = refreshFeedback, announcement = announcement,
-                            announcementHidden = announcement?.id == dismissedAnnouncement,
-                            onToggleAnnouncement = {
-                                dismissedAnnouncement = if (announcement?.id == dismissedAnnouncement) ""
-                                    else announcement?.id.orEmpty()
+                            announcement = announcement?.takeUnless { it.id == dismissedAnnouncement },
+                            onHideAnnouncement = {
+                                dismissedAnnouncement = announcement?.id.orEmpty()
+                                prefs.edit().putString("hiddenAnnouncement", dismissedAnnouncement).apply()
                             },
-                            onStar = { openWebsite("https://github.com/${SelfUpdater.REPOSITORY}") },
                             onInstall = ::installDownloaded,
                             onVisible = { app ->
                                 if (app.repository.isNotBlank() && seenMetadata.add(app.repository to app.logoPath)) {
@@ -409,6 +431,12 @@ class MainActivity : ComponentActivity() {
                                 downloadPercent = downloadPercent,
                                 updateReady = SelfUpdater.REPOSITORY in DownloadTask.pending
                             ),
+                            announcementHidden = announcement != null && dismissedAnnouncement == announcement.id,
+                            restoreAnnouncement = {
+                                dismissedAnnouncement = ""
+                                prefs.edit().remove("hiddenAnnouncement").apply()
+                            },
+                            openAnnouncementHistory = { showAnnouncementHistory = true },
                             english = english,
                             setEnglish = {
                                 english = it
@@ -451,6 +479,32 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
+            if (showAnnouncementHistory) {
+                AnnouncementHistoryDialog(announcementFeed.history) { showAnnouncementHistory = false }
+            }
+            if (confirmUpdates && !settingsOpen) {
+                AlertDialog(
+                    onDismissRequest = { confirmUpdates = false },
+                    title = { Text(ui("确认一键更新")) },
+                    text = {
+                        Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                            Text(ui("将依次下载以下应用，请在应用卡片确认安装。"))
+                            updates.forEach { Text(it.name, Modifier.padding(top = 6.dp)) }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(enabled = updates.isNotEmpty() && !downloadBusy, onClick = {
+                            confirmUpdates = false
+                            // A previous cancellation must not affect a newly confirmed batch.
+                            DownloadTask.clearCancellation()
+                            updateQueue = ArrayList(updates.map { it.repository })
+                        }) { Text(ui("开始下载")) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmUpdates = false }) { Text(ui("取消")) }
+                    }
+                )
             }
         }
     }
