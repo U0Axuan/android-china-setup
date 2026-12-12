@@ -10,6 +10,9 @@ internal fun ui(chinese: String): String =
     if (LocalEnglish.current) englishLabels[chinese] ?: chinese else chinese
 
 private val englishLabels = mapOf(
+    "公告已隐藏" to "Announcement hidden",
+    "展开公告" to "Show announcement",
+    "云端目录已刷新" to "Cloud catalog refreshed",
     "隐藏" to "Hide",
     "更新排队" to "Queued",
     "一键更新" to "Update all",

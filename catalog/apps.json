@@ -318,5 +318,57 @@
     "notice": "提供 Android ARM64 和 x86_64 安装包。",
     "packageName": "com.lemonfish.mycoolapkgo",
     "releaseVersion": "v0.2.4"
+  },
+  {
+    "name": "Kazumi",
+    "category": "游戏与影音",
+    "summary": "支持自定义规则的番剧播放与追番工具。",
+    "readmeSnapshot": "支持自定义规则的番剧播放与追番工具。使用自行配置且有权访问的内容源。",
+    "homepage": "https://github.com/Predidit/Kazumi",
+    "readmeUrl": "https://github.com/Predidit/Kazumi#readme",
+    "repository": "Predidit/Kazumi",
+    "packageName": "com.predidit.kazumi",
+    "releaseVersion": "2.4.9",
+    "notice": "使用自行配置且有权访问的内容源。",
+    "preferredApkRegex": "^Kazumi_android_[0-9.]+\\.apk$"
+  },
+  {
+    "name": "GKD",
+    "category": "系统与调试",
+    "summary": "按订阅规则进行屏幕点击的安卓工具。",
+    "readmeSnapshot": "按订阅规则进行屏幕点击的安卓工具。按需开启无障碍权限，启用前请核对订阅规则。",
+    "homepage": "https://github.com/gkd-kit/gkd",
+    "readmeUrl": "https://github.com/gkd-kit/gkd#readme",
+    "repository": "gkd-kit/gkd",
+    "packageName": "li.songe.gkd",
+    "releaseVersion": "v1.13.2",
+    "notice": "按需开启无障碍权限，启用前请核对订阅规则。",
+    "preferredApkRegex": "^gkd-v[0-9.]+\\.apk$"
+  },
+  {
+    "name": "ZeroDroid",
+    "category": "系统与调试",
+    "summary": "查看手机传感器、无线信号和设备连接状态。",
+    "readmeSnapshot": "查看手机传感器、无线信号和设备连接状态。请仅检测自有或已授权的设备与网络。",
+    "homepage": "https://github.com/theabhishekchandra/ZeroDroid",
+    "readmeUrl": "https://github.com/theabhishekchandra/ZeroDroid#readme",
+    "repository": "theabhishekchandra/ZeroDroid",
+    "packageName": "com.abhishek.zerodroid",
+    "releaseVersion": "v1.3.1",
+    "notice": "请仅检测自有或已授权的设备与网络。",
+    "preferredApkRegex": "^ZeroDroid-v[0-9.]+-release\\.apk$"
+  },
+  {
+    "name": "Android China Setup",
+    "category": "应用与文件",
+    "summary": "面向安卓设备的开源应用目录，支持下载、版本检查和批量更新。",
+    "readmeSnapshot": "面向安卓设备的开源应用目录，支持下载、版本检查和批量更新。自更新时核对安装包签名。",
+    "homepage": "https://github.com/U0Axuan/android-china-setup",
+    "readmeUrl": "https://github.com/U0Axuan/android-china-setup#readme",
+    "repository": "U0Axuan/android-china-setup",
+    "packageName": "io.github.u0axuan.androidchinasetup",
+    "releaseVersion": "v0.8.3",
+    "notice": "自更新时核对安装包签名。",
+    "preferredApkRegex": "^Android-China-Setup\\.apk$"
   }
 ]

@@ -176,7 +176,10 @@ try:
         "android.widget.CheckBox" for n in root.iter("node")))
     shot("01_category_home")
 
-    assert_check("Bulk update action visible", find("一键更新", attempts=4) is not None)
+    header = dump("home_toolbar")
+    update_button = matches(header, "一键更新", True)[0]
+    settings_button = matches(header, "设置", True)[0]
+    assert_check("Bulk update is left of settings", bounds(update_button)[2] <= bounds(settings_button)[2])
     assert_check("Star action visible", find("给项目点 Star", attempts=4) is not None)
     click("隐藏", True)
     assert_check("Announcement hidden for this session", not matches(dump("hidden_announcement"), "隐藏", True))
@@ -189,7 +192,25 @@ try:
     click("简体中文", True)
     click("返回应用列表")
     assert_check("Original announcement stays hidden after language change",
-                 not matches(dump("announcement_after_locale"), "隐藏", True))
+                 bool(matches(dump("announcement_after_locale"), "展开公告", True)))
+    click("展开公告", True)
+    assert_check("Announcement can be reopened", find("隐藏", True, attempts=3) is not None)
+
+    # Drag past the top and require a new cloud fetch result.
+    dimensions = re.findall(r"\d+x\d+", adb("shell", "wm", "size").stdout)
+    width, height = map(int, dimensions[-1].split("x"))
+    for attempt in range(3):
+        adb("shell", "input", "swipe", str(width // 2), str(height // 5),
+            str(width // 2), str(height * 3 // 4), "480")
+        for _ in range(5):
+            refreshed = dump("pull_to_refresh")
+            if matches(refreshed, "云端目录已刷新") or matches(refreshed, "目录更新失败，已保留离线内容"):
+                break
+        else:
+            continue
+        break
+    assert_check("Top pull refresh reaches cloud fetch", bool(matches(refreshed, "云端目录已刷新")
+                 or matches(refreshed, "目录更新失败，已保留离线内容")))
 
 
     # Browse first detail: compact readme snapshot and canonical project links.

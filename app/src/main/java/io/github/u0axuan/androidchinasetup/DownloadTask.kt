@@ -14,8 +14,6 @@ internal object DownloadTask {
     var downloadPercent by mutableIntStateOf(0)
         private set
     var downloadText by mutableStateOf("")
-    var downloadedFile by mutableStateOf<File?>(null)
-        private set
     var updateDownload by mutableStateOf(false)
         private set
 
@@ -61,7 +59,6 @@ internal object DownloadTask {
         messages.remove(repository)
         downloadPercent = -1
         downloadText = "正在获取官方发布信息…"
-        downloadedFile = null
         updateDownload = updating
         val downloader = ApkDownloader(context)
         Thread {
@@ -97,10 +94,11 @@ internal object DownloadTask {
                         error("安装包版本低于本机版本")
                     }
                 }
-                if (updating && !SelfUpdater.matchingSigner(context, file)) {
+                if (repository.equals(SelfUpdater.REPOSITORY, ignoreCase = true) && !SelfUpdater.matchingSigner(context, file)) {
                     file.delete()
                     main.post {
                         downloadText = "更新包签名与当前安装版本不一致，已拒绝覆盖安装。"
+                        messages[repository] = downloadText
                         downloadBusy = false
                     }
                 } else {
@@ -110,12 +108,9 @@ internal object DownloadTask {
                     val destination = savedApk(context, repository)
                     require(file.renameTo(destination)) { "保存已校验的安装包失败" }
                     main.post {
-                        if (!updating) {
-                            pending[repository] = Pending(destination, info.packageName, info.longVersionCode)
-                            records(context).edit().putString(repository,
-                                "${info.packageName}|${info.longVersionCode}|${destination.length()}").apply()
-                        }
-                        downloadedFile = destination
+                        pending[repository] = Pending(destination, info.packageName, info.longVersionCode)
+                        records(context).edit().putString(repository,
+                            "${info.packageName}|${info.longVersionCode}|${destination.length()}").apply()
                         downloadText = "APK 下载完成，等待 Android 系统安装确认"
                         downloadBusy = false
                     }
