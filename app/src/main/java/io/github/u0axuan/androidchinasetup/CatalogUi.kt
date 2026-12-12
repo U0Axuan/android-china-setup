@@ -22,6 +22,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -63,68 +64,73 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** One keyed LazyColumn. No network or README parsing occurs during scrolling. */
+/** One keyed LazyColumn. Pulling past its top refreshes the cloud catalog. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogHome(
     apps: List<CatalogApp>, busy: Boolean,
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
-    updateCount: Int, queued: Int, onUpdateAll: () -> Unit,
-    announcement: Announcement?, onDismissAnnouncement: (String) -> Unit, onStar: () -> Unit,
+    refreshing: Boolean, onRefresh: () -> Unit, refreshFeedback: String,
+    announcement: Announcement?, announcementHidden: Boolean, onToggleAnnouncement: () -> Unit,
+    onStar: () -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
     val groups = remember(apps) { Catalog.grouped(apps) }
-    LazyColumn(
-        modifier = Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item(key = "intro", contentType = "intro") {
-            Column(Modifier.padding(bottom = 6.dp)) {
-                Text(ui("精选 Android 开源应用"), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold)
-                Text(if (LocalEnglish.current) "${apps.size} apps · ${groups.size} categories · Android 11+" else "${apps.size} 个项目 · ${groups.size} 个分类 · Android 11+",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh,
+        modifier = Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item(key = "intro", contentType = "intro") {
+                Column(Modifier.padding(bottom = 6.dp)) {
+                    Text(ui("精选 Android 开源应用"), style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold)
+                    Text(if (LocalEnglish.current) "${apps.size} apps · ${groups.size} categories · Android 11+" else "${apps.size} 个项目 · ${groups.size} 个分类 · Android 11+",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
-        announcement?.let { notice ->
-            item(key = "announcement") {
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
-                    Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(notice.message(LocalEnglish.current), Modifier.weight(1f), maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { onDismissAnnouncement(notice.id) }) {
-                            Text(ui("隐藏"))
+            announcement?.let { notice ->
+                item(key = "announcement") {
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+                        Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (announcementHidden) ui("公告已隐藏") else notice.message(LocalEnglish.current),
+                                Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = onToggleAnnouncement) {
+                                Text(if (announcementHidden) ui("展开公告") else ui("隐藏"))
+                            }
                         }
                     }
                 }
             }
-        }
-        item(key = "catalog-actions") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onUpdateAll, enabled = !busy && queued == 0 && updateCount > 0,
-                    modifier = Modifier.weight(1f)) {
-                    Text(if (queued > 0) ui("更新排队") + " ($queued)"
-                        else ui("一键更新") + if (updateCount > 0) " ($updateCount)" else "")
-                }
-                TextButton(onClick = onStar) { Text(ui("⭐ 给项目点 Star")) }
-            }
-        }
-        groups.forEach { (category, entries) ->
-            item(key = "cat:$category", contentType = "category") {
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(ui(category), style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(8.dp))
-                    Text(entries.size.toString(),
-                        style = MaterialTheme.typography.labelMedium,
+            if (refreshFeedback.isNotBlank()) {
+                item(key = "cloud-refresh") {
+                    Text(ui(refreshFeedback), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            items(entries, key = { it.name }, contentType = { "app" }) { app ->
-                LaunchedEffect(app.repository, app.logoPath) { onVisible(app) }
-                CatalogRow(app, busy, metadata[app.repository], installed[app.packageName], onInstall, onDetails, onDownload)
+            item(key = "catalog-actions") {
+                TextButton(onClick = onStar) { Text(ui("⭐ 给项目点 Star")) }
+            }
+            groups.forEach { (category, entries) ->
+                item(key = "cat:$category", contentType = "category") {
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(ui(category), style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.width(8.dp))
+                        Text(entries.size.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(entries, key = { it.name }, contentType = { "app" }) { app ->
+                    LaunchedEffect(app.repository, app.logoPath) { onVisible(app) }
+                    CatalogRow(app, busy, metadata[app.repository], installed[app.packageName], onInstall, onDetails, onDownload)
+                }
             }
         }
     }

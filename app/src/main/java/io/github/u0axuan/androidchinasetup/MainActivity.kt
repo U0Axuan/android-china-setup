@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import io.github.u0axuan.androidchinasetup.DownloadTask.downloadBusy
 import io.github.u0axuan.androidchinasetup.DownloadTask.downloadPercent
 import io.github.u0axuan.androidchinasetup.DownloadTask.downloadText
-import io.github.u0axuan.androidchinasetup.DownloadTask.downloadedFile
 import io.github.u0axuan.androidchinasetup.DownloadTask.updateDownload
 
 class MainActivity : ComponentActivity() {
@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
         }
 
         fun installDownloaded(repo: String) {
-            val file = (if (repo == SelfUpdater.REPOSITORY) downloadedFile else DownloadTask.pending[repo]?.file) ?: return
+            val file = DownloadTask.pending[repo]?.file ?: return
             runCatching {
                 if (!packageManager.canRequestPackageInstalls()) {
                     downloader.openInstallSettings()
@@ -272,23 +272,33 @@ class MainActivity : ComponentActivity() {
             }.start()
         }
 
-        fun refreshCatalog(manual: Boolean) {
+        var refreshFeedback by remember { mutableStateOf("") }
+        fun refreshCatalog(manual: Boolean, fromHome: Boolean = false) {
             if (catalogBusy) return
             if (!manual && !CatalogRepository.shouldAutoRefresh(this)) return
             catalogBusy = true
             catalogStatus = "正在从 GitHub 更新目录…"
             val net = network()
+            if (fromHome) refreshFeedback = ""
             Thread {
+                if (manual) {
+                    val latestNotice = Announcements.refresh(applicationContext)
+                    runOnUiThread { announcement = latestNotice }
+                }
                 try {
                     val result = CatalogRepository.refresh(this, net)
                     runOnUiThread {
                         apps = result.apps
                         catalogStatus = result.message
+                        if (fromHome) refreshFeedback = "云端目录已刷新"
+                        if (manual) result.apps.filter { it.packageName in installed }
+                            .forEach { loadMetadata(it.repository, force = true) }
                         catalogBusy = false
                     }
                 } catch (e: Exception) {
                     runOnUiThread {
                         catalogStatus = e.message ?: "目录更新失败，已保留离线内容"
+                        if (fromHome) refreshFeedback = "目录更新失败，已保留离线内容"
                         catalogBusy = false
                     }
                 }
@@ -338,6 +348,18 @@ class MainActivity : ComponentActivity() {
                         },
                         actions = {
                             if (!settingsOpen) {
+                                val updateLabel = ui("一键更新")
+                                IconButton(
+                                    onClick = { updateQueue = ArrayList(updates.map { it.repository }) },
+                                    enabled = !downloadBusy && updateQueue.isEmpty() && updates.isNotEmpty()
+                                ) {
+                                    BadgedBox(badge = {
+                                        val count = if (updateQueue.isNotEmpty()) updateQueue.size else updates.size
+                                        if (count > 0) Badge { Text(count.toString()) }
+                                    }) {
+                                        Icon(Icons.Default.Refresh, contentDescription = updateLabel)
+                                    }
+                                }
                                 IconButton(onClick = { settingsOpen = true }) {
                                     Icon(Icons.Default.Settings, contentDescription = ui("设置"))
                                 }
@@ -350,10 +372,13 @@ class MainActivity : ComponentActivity() {
                     if (!settingsOpen) {
                         CatalogHome(
                             apps = apps, busy = downloadBusy, metadata = metadata, installed = installed,
-                            updateCount = updates.size, queued = updateQueue.size,
-                            onUpdateAll = { updateQueue = ArrayList(updates.map { it.repository }) },
-                            announcement = announcement?.takeUnless { it.id == dismissedAnnouncement },
-                            onDismissAnnouncement = { dismissedAnnouncement = it },
+                            refreshing = catalogBusy, onRefresh = { refreshCatalog(true, fromHome = true) },
+                            refreshFeedback = refreshFeedback, announcement = announcement,
+                            announcementHidden = announcement?.id == dismissedAnnouncement,
+                            onToggleAnnouncement = {
+                                dismissedAnnouncement = if (announcement?.id == dismissedAnnouncement) ""
+                                    else announcement?.id.orEmpty()
+                            },
                             onStar = { openWebsite("https://github.com/${SelfUpdater.REPOSITORY}") },
                             onInstall = ::installDownloaded,
                             onVisible = { app ->
@@ -382,7 +407,7 @@ class MainActivity : ComponentActivity() {
                                 downloadBusy = downloadBusy && updateDownload,
                                 downloadStatus = if (updateDownload) downloadText else "",
                                 downloadPercent = downloadPercent,
-                                updateReady = updateDownload && downloadedFile != null
+                                updateReady = SelfUpdater.REPOSITORY in DownloadTask.pending
                             ),
                             english = english,
                             setEnglish = {
