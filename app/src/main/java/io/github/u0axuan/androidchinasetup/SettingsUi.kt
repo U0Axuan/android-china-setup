@@ -47,6 +47,8 @@ fun SettingsPage(
     downloadSettingsOpen: Boolean,
     setDownloadSettingsOpen: (Boolean) -> Unit,
     model: SettingsUiState,
+    english: Boolean,
+    setEnglish: (Boolean) -> Unit,
     refreshCatalog: () -> Unit,
     chooseSource: (String) -> Unit,
     addSource: (MirrorSource) -> Boolean,
@@ -78,66 +80,74 @@ fun SettingsPage(
     ) {
         item(key = "settings-title") {
             Column(Modifier.padding(bottom = 6.dp)) {
-                Text(if (downloadSettingsOpen) "下载源、镜像测速与网络代理"
-                    else "应用目录、项目推荐与版本更新",
+                Text(if (downloadSettingsOpen) ui("下载源、镜像测速与网络代理")
+                    else ui("应用目录、项目推荐与版本更新"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (!downloadSettingsOpen) {
+        item(key = "language") {
+            SettingsPanel(ui("界面语言")) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !english, onClick = { setEnglish(false) }, label = { Text("简体中文") })
+                    FilterChip(selected = english, onClick = { setEnglish(true) }, label = { Text("English") })
+                }
+            }
+        }
         item(key = "catalog-refresh") {
-            SettingsPanel("应用目录") {
-                Text("已收录 ${model.catalogCount} 个开源项目",
+            SettingsPanel(ui("应用目录")) {
+                Text(if (english) "${model.catalogCount} open-source apps" else "已收录 ${model.catalogCount} 个开源项目",
                     style = MaterialTheme.typography.bodyMedium)
-                Text(model.catalogStatus,
+                Text(ui(model.catalogStatus),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = refreshCatalog, enabled = !model.catalogBusy,
                     modifier = Modifier.fillMaxWidth()) {
-                    Text(if (model.catalogBusy) "正在更新…" else "刷新应用目录")
+                    Text(if (model.catalogBusy) ui("正在更新…") else ui("刷新应用目录"))
                 }
-                Text("在线更新只替换应用目录，不下载新 APK；离线时继续使用缓存或内置清单。",
+                Text(ui("在线更新只替换应用目录，不下载新 APK；离线时继续使用缓存或内置清单。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item(key = "downloads-menu") {
-            SettingsPanel("下载与测速") {
-                Text("加速源、节点测速、自定义镜像与代理设置", style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { setDownloadSettingsOpen(true) }, modifier = Modifier.fillMaxWidth()) { Text("进入下载与测速") }
+            SettingsPanel(ui("下载与测速")) {
+                Text(ui("加速源、节点测速、自定义镜像与代理设置"), style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { setDownloadSettingsOpen(true) }, modifier = Modifier.fillMaxWidth()) { Text(ui("进入下载与测速")) }
             }
         }
         item(key = "recommend-app") {
-            SettingsPanel("推荐开源应用") {
-                Text("欢迎提交原作者开源项目。必须登录 GitHub，填写原始 GitHub 仓库地址，并提供许可证、发行记录、最近维护及安全检查依据。", style = MaterialTheme.typography.bodySmall)
+            SettingsPanel(ui("推荐开源应用")) {
+                Text(ui("欢迎提交原作者开源项目。必须登录 GitHub，填写原始 GitHub 仓库地址，并提供许可证、发行记录、最近维护及安全检查依据。"), style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     openUrl("https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml")
-                }, modifier = Modifier.fillMaxWidth()) { Text("登录 GitHub · 提交应用推荐") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(ui("登录 GitHub · 提交应用推荐")) }
             }
         }
         }
         if (downloadSettingsOpen) {
         item(key = "speed-card") {
-            SettingsPanel("下载加速与测速") {
-                Text("测速从 GitHub Release 读取样本，显示连接延迟及约 128 KB 采样速率。",
+            SettingsPanel(ui("下载加速与测速")) {
+                Text(ui("测速从 GitHub Release 读取样本，显示连接延迟及约 128 KB 采样速率。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(
                     onClick = startSpeedTest, enabled = !model.speedBusy,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (model.speedBusy) "正在测速…" else "开始测速")
+                    Text(if (model.speedBusy) ui("正在测速…") else ui("开始测速"))
                 }
-                Text(model.speedText,
+                Text(ui(model.speedText),
                     style = MaterialTheme.typography.bodySmall)
             }
         }
         item(key = "proxy") {
-            SettingsPanel("网络代理") {
+            SettingsPanel(ui("网络代理")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("自定义代理（默认关闭）")
-                        Text("仅本应用使用，不修改系统 VPN",
+                        Text(ui("自定义代理（默认关闭）"))
+                        Text(ui("仅本应用使用，不修改系统 VPN"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -151,10 +161,10 @@ fun SettingsPage(
                             onClick = { setProxyType("SOCKS5") }, label = { Text("SOCKS5") })
                     }
                     OutlinedTextField(model.proxyHost, setProxyHost,
-                        label = { Text("代理主机/IP") }, singleLine = true,
+                        label = { Text(ui("代理主机/IP")) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(model.proxyPort, setProxyPort,
-                        label = { Text("代理端口") }, singleLine = true,
+                        label = { Text(ui("代理端口")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth())
                 }
@@ -180,11 +190,11 @@ fun SettingsPage(
             )
         }
         item(key = "add-source") {
-            SettingsPanel("添加自定义加速源") {
+            SettingsPanel(ui("添加自定义加速源")) {
                 OutlinedTextField(
                     value = customName,
                     onValueChange = { customName = it.take(40) },
-                    label = { Text("源名称") },
+                    label = { Text(ui("源名称")) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
@@ -193,7 +203,7 @@ fun SettingsPage(
                 OutlinedTextField(
                     value = customPrefix,
                     onValueChange = { customPrefix = it.trim().take(250) },
-                    label = { Text("HTTPS 镜像前缀") },
+                    label = { Text(ui("HTTPS 镜像前缀")) },
                     placeholder = { Text("https://mirror.example.com") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
@@ -220,14 +230,14 @@ fun SettingsPage(
                             } else "添加失败"
                         }
                     }
-                }) { Text("添加加速源") }
+                }) { Text(ui("添加加速源")) }
                 if (addNotice.isNotBlank()) {
                     Text(addNotice, style = MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick = { openUrl(DownloadSources.CATALOG_PAGE) }) {
-                    Text("HiWiki 加速源参考列表")
+                    Text(ui("HiWiki 加速源参考列表"))
                 }
-                Text("第三方镜像仅在有官方 SHA-256 的情况下启用；测速是短时估算，不能保证长期速度。",
+                Text(ui("第三方镜像仅在有官方 SHA-256 的情况下启用；测速是短时估算，不能保证长期速度。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -235,26 +245,26 @@ fun SettingsPage(
         }
         if (!downloadSettingsOpen) {
         item(key = "about") {
-            SettingsPanel("关于与自更新") {
+            SettingsPanel(ui("关于与自更新")) {
                 Text("Android China Setup v" + model.version)
-                Text("Android 11+ · Material 3 · 开源项目索引",
+                Text(ui("Android 11+ · Material 3 · 开源项目索引"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(model.updateText, style = MaterialTheme.typography.bodySmall)
+                Text(ui(model.updateText), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = checkUpdate, enabled = !model.updateBusy,
                     modifier = Modifier.fillMaxWidth()) {
-                    Text(if (model.updateBusy) "正在检查…" else "检查更新")
+                    Text(if (model.updateBusy) ui("正在检查…") else ui("检查更新"))
                 }
                 if (newer != null) {
                     Button(onClick = downloadUpdate, enabled = !model.downloadBusy,
                         modifier = Modifier.fillMaxWidth()) {
-                        Text(if (model.downloadBusy) "正在下载更新…" else
+                        Text(if (model.downloadBusy) ui("正在下载更新…") else
                             "下载更新 " + newer.version)
                     }
                 }
                 if (model.downloadBusy || model.updateReady ||
                     model.downloadStatus.contains("签名")) {
-                    Text(model.downloadStatus, style = MaterialTheme.typography.bodySmall)
+                    Text(ui(model.downloadStatus), style = MaterialTheme.typography.bodySmall)
                 }
                 if (model.downloadBusy) {
                     LinearProgressIndicator(
@@ -264,22 +274,22 @@ fun SettingsPage(
                 }
                 if (model.updateReady) {
                     Button(onClick = installUpdate, modifier = Modifier.fillMaxWidth()) {
-                        Text("安装已校验更新（系统确认）")
+                        Text(ui("安装已校验更新（系统确认）"))
                     }
                 }
-                Text("跨版本覆盖安装必须使用兼容签名；CI Debug 签名可能变化。",
+                Text(ui("跨版本覆盖安装必须使用兼容签名；CI Debug 签名可能变化。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(
                     onClick = { openUrl(SelfUpdater.PROJECT_URL) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("访问原项目（GitHub）") }
+                ) { Text(ui("访问原项目（GitHub）")) }
                 TextButton(onClick = { openUrl(SelfUpdater.RELEASE_URL) }) {
-                    Text("查看 Release 与更新日志")
+                    Text(ui("查看 Release 与更新日志"))
                 }
                 TextButton(onClick = {
                     openUrl(SelfUpdater.PROJECT_URL + "/issues/new")
-                }) { Text("反馈问题 / 推荐应用") }
+                }) { Text(ui("反馈问题 / 推荐应用")) }
             }
         }
         }
@@ -339,7 +349,7 @@ private fun MirrorItem(
             }
             if (result != null) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(if (result.latencyMs == null) "不可用"
+                    Text(if (result.latencyMs == null) ui("不可用")
                          else result.latencyMs.toString() + " ms",
                         style = MaterialTheme.typography.labelMedium)
                     if (result.throughputKBps != null) {
@@ -352,7 +362,7 @@ private fun MirrorItem(
             if (onDelete != null) {
                 TextButton(onClick = onDelete,
                     colors = ButtonDefaults.textButtonColors(contentColor = foreground),
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text("删除") }
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text(ui("删除")) }
             }
         }
     }

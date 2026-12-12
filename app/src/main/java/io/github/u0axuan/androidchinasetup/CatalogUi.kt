@@ -68,6 +68,8 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 fun CatalogHome(
     apps: List<CatalogApp>, busy: Boolean,
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
+    updateCount: Int, queued: Int, onUpdateAll: () -> Unit,
+    announcement: Announcement?, onDismissAnnouncement: (String) -> Unit, onStar: () -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
     val groups = remember(apps) { Catalog.grouped(apps) }
@@ -78,18 +80,41 @@ fun CatalogHome(
     ) {
         item(key = "intro", contentType = "intro") {
             Column(Modifier.padding(bottom = 6.dp)) {
-                Text("精选 Android 开源应用", style = MaterialTheme.typography.headlineSmall,
+                Text(ui("精选 Android 开源应用"), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold)
-                Text("${apps.size} 个项目 · ${groups.size} 个分类 · Android 11+",
+                Text(if (LocalEnglish.current) "${apps.size} apps · ${groups.size} categories · Android 11+" else "${apps.size} 个项目 · ${groups.size} 个分类 · Android 11+",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        announcement?.let { notice ->
+            item(key = "announcement") {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(notice.message(LocalEnglish.current), Modifier.weight(1f), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { onDismissAnnouncement(notice.id) }) {
+                            Text(ui("隐藏"))
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "catalog-actions") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onUpdateAll, enabled = !busy && queued == 0 && updateCount > 0,
+                    modifier = Modifier.weight(1f)) {
+                    Text(if (queued > 0) ui("更新排队") + " ($queued)"
+                        else ui("一键更新") + if (updateCount > 0) " ($updateCount)" else "")
+                }
+                TextButton(onClick = onStar) { Text(ui("⭐ 给项目点 Star")) }
             }
         }
         groups.forEach { (category, entries) ->
             item(key = "cat:$category", contentType = "category") {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(category, style = MaterialTheme.typography.titleMedium,
+                    Text(ui(category), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(8.dp))
                     Text(entries.size.toString(),
@@ -157,7 +182,7 @@ private fun CatalogRow(
                     PackageAction(app, versions, busy, false, onInstall, onDownload)
                 } else {
                     TextButton(onClick = { onDetails(app) },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text("查看") }
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text(ui("查看")) }
                 }
             }
             PackageProgress(app)
@@ -167,7 +192,13 @@ private fun CatalogRow(
 
 @Composable
 private fun ProjectMetadata(versions: AppVersions, stars: Int?, downloadable: Boolean) {
-    val version = versions.description.ifBlank { if (downloadable) "上游版本待确认" else "" }
+    if (versions.majorUpdate && downloadable) {
+        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
+            Text(ui("大版本更新"), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+    val version = versions.describe(LocalEnglish.current).ifBlank { if (downloadable) "上游版本待确认" else "" }
     val text = listOfNotNull(version.takeIf { it.isNotBlank() }, stars?.let(::compactStars)).joinToString("  ·  ")
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -190,9 +221,9 @@ private fun PackageAction(app: CatalogApp, versions: AppVersions, busy: Boolean,
     val enabled = !running && (ready || (!busy && versions.canInstall))
     val click = { if (ready) install(repo) else download(app) }
     if (detail) {
-        Button(onClick = click, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
+        Button(onClick = click, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(ui(label)) }
     } else {
-        TextButton(onClick = click, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+        TextButton(onClick = click, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(ui(label)) }
     }
 }
 
@@ -269,7 +300,7 @@ fun CatalogDetail(
         ) {
             item(key = "project-summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(app.category, style = MaterialTheme.typography.labelMedium,
+                    Text(ui(app.category), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary)
                     Text(app.name, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold)
@@ -284,33 +315,38 @@ fun CatalogDetail(
                         PackageAction(app, versions, busy, true, onInstall, onDownload)
                         PackageProgress(app)
                         if (app.repository == "ppy/osu") {
-                            TextButton(onClick = { onPreview(app) }, enabled = !busy) { Text("下载 tachyon 预览版") }
+                            TextButton(onClick = { onPreview(app) }, enabled = !busy) { Text(ui("下载 tachyon 预览版")) }
                         }
                     } else if (app.risk == "high") {
-                        Text("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。",
+                        Text(ui("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error)
                     }
                     OutlinedButton(onClick = { openUrl(fullUrl) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text("阅读原项目 README 全文")
+                        Text(ui("阅读原项目 README 全文"))
                     }
                     OutlinedButton(onClick = { openUrl(app.homepage) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text("访问原项目")
+                        Text(ui("访问原项目"))
+                    }
+                    if (repo.isNotBlank()) {
+                        TextButton(onClick = { openUrl("https://github.com/$repo") }) {
+                            Text(ui("⭐ 给项目点 Star"))
+                        }
                     }
                     HorizontalDivider()
-                    Text(if (parts.isEmpty()) "README 快照" else "原作者 README",
+                    Text(if (parts.isEmpty()) ui("README 快照") else ui("原作者 README"),
                         style = MaterialTheme.typography.titleMedium)
                     if (current != null && path != null && current.paths.size > 1) {
                         ReadmeLanguagePicker(current, path) { choice = it; reader.select(it) }
                     }
                     if (loading && body.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (discoveryFailed && current == null) TextButton(onClick = { retry++ }) { Text("获取 README 语言列表 · 重试") }
+                    if (discoveryFailed && current == null) TextButton(onClick = { retry++ }) { Text(ui("获取 README 语言列表 · 重试")) }
                     if (failed) TextButton(onClick = { retry++ }) {
-                        Text(if (body.isBlank()) "此语言暂时无法加载 · 重试" else "正在显示缓存 · 重新获取")
+                        Text(if (body.isBlank()) ui("此语言暂时无法加载 · 重试") else ui("正在显示缓存 · 重新获取"))
                     }
-                    Text(if (parts.isEmpty()) "离线摘要" else "原文已排版 · 已省略网页徽章与图片",
+                    Text(if (parts.isEmpty()) ui("离线摘要") else ui("原文已排版 · 已省略网页徽章与图片"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -347,16 +383,16 @@ private fun ReadmeLanguagePicker(index: ReadmeIndex, active: String, choose: (St
                 paths.forEachIndexed { index, path ->
                     SegmentedButton(selected = path == active, onClick = { choose(path) },
                         shape = SegmentedButtonDefaults.itemShape(index, paths.size),
-                        modifier = Modifier.heightIn(min = 48.dp)) { Text(label(path)) }
+                        modifier = Modifier.heightIn(min = 48.dp)) { Text(ui(label(path))) }
                 }
             }
         } else {
             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("README 语言 · " + label(active))
+                Text(ui("README 语言 · ") + ui(label(active)))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 paths.forEach { path ->
-                    DropdownMenuItem(text = { Text(label(path)) },
+                    DropdownMenuItem(text = { Text(ui(label(path))) },
                         modifier = Modifier.semantics { selected = path == active },
                         trailingIcon = { if (path == active) Text("✓") },
                         onClick = { expanded = false; choose(path) })
