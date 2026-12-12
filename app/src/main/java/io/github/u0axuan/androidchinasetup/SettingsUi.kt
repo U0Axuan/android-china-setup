@@ -47,6 +47,9 @@ fun SettingsPage(
     downloadSettingsOpen: Boolean,
     setDownloadSettingsOpen: (Boolean) -> Unit,
     model: SettingsUiState,
+    announcementHidden: Boolean,
+    restoreAnnouncement: () -> Unit,
+    openAnnouncementHistory: () -> Unit,
     english: Boolean,
     setEnglish: (Boolean) -> Unit,
     refreshCatalog: () -> Unit,
@@ -123,6 +126,14 @@ fun SettingsPage(
                 Button(onClick = {
                     openUrl("https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml")
                 }, modifier = Modifier.fillMaxWidth()) { Text(ui("登录 GitHub · 提交应用推荐")) }
+            }
+        }
+        item(key = "announcements") {
+            SettingsPanel(ui("公告")) {
+                if (announcementHidden) {
+                    TextButton(onClick = restoreAnnouncement) { Text(ui("恢复首页公告")) }
+                }
+                TextButton(onClick = openAnnouncementHistory) { Text(ui("历史公告")) }
             }
         }
         }
@@ -272,6 +283,7 @@ fun SettingsPage(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                if (model.downloadBusy) TransferActions()
                 if (model.updateReady) {
                     Button(onClick = installUpdate, modifier = Modifier.fillMaxWidth()) {
                         Text(ui("安装已校验更新（系统确认）"))

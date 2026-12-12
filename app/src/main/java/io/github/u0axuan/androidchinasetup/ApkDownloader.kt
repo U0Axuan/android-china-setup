@@ -161,8 +161,10 @@ class ApkDownloader(private val context: Context) {
         options: NetworkOptions,
         selection: SourceSelection,
         progress: (Int) -> Unit,
-        sourceStatus: (String) -> Unit
+        sourceStatus: (String) -> Unit,
+        checkpoint: () -> Unit = {}
     ): File {
+        checkpoint()
         val candidates = DownloadSources.candidates(asset, selection)
         val sources = if (selection.selectedId == DownloadSources.AUTO &&
             candidates.size > 1) {
@@ -177,10 +179,12 @@ class ApkDownloader(private val context: Context) {
         } else candidates
         var lastError: Exception? = null
         for ((index, source) in sources.withIndex()) {
+            checkpoint()
             sourceStatus("正在尝试：${source.label}（${index + 1}/${sources.size}）")
             try {
-                return downloadSingle(asset, source.url, options, progress)
+                return downloadSingle(asset, source.url, options, progress, checkpoint)
             } catch (e: Exception) {
+                checkpoint()
                 lastError = e
                 sourceStatus("${source.label} 下载失败：${e.message}")
             }
@@ -276,7 +280,7 @@ class ApkDownloader(private val context: Context) {
     }
 
     private fun downloadSingle(asset: ReleaseAsset, sourceUrl: String,
-        options: NetworkOptions, progress: (Int) -> Unit): File {
+        options: NetworkOptions, progress: (Int) -> Unit, checkpoint: () -> Unit): File {
         val folder = File(context.cacheDir, "apk_downloads").apply { mkdirs() }
         val target = File(folder, "pending.apk")
         val connection = connection(sourceUrl, options)
@@ -297,7 +301,9 @@ class ApkDownloader(private val context: Context) {
                 target.outputStream().use { output ->
                     val buffer = ByteArray(32 * 1024)
                     while (true) {
+                        checkpoint()
                         val n = stream.read(buffer)
+                        checkpoint()
                         if (n < 0) break
                         count += n
                         require(count <= 1024L * 1024 * 1024) { "超出文件大小限制" }

@@ -132,7 +132,7 @@ try:
     root=dump("02_release_settings")
     check("Settings shows second-level download controls",bool(elements(root,"进入下载与测速")))
     check("Settings includes online catalog refresh",bool(elements(root,"刷新应用目录")))
-    check("GitHub recommendation entry present",bool(elements(root,"提交应用推荐")))
+    check("GitHub recommendation entry present", bool(elements(root,"提交应用推荐")) or find("提交应用推荐", attempts=4) is not None)
     screenshot("02_release_settings")
     for attempt in range(7):
         root=dump("02_download_submenu_attempt_"+str(attempt))
@@ -172,6 +172,11 @@ try:
     check("App process remains alive",bool(pid))
     screenshot("03_release_home_back")
 
+    # The PR matrix runs the real third-party download. The publish gate checks
+    # the signed artifact, version upgrade and navigation on both Android APIs.
+    if os.environ.get("SIGNED_UPGRADE_ONLY") == "1":
+        raise SystemExit(0)
+
     # Exercise the real release downloader, including its APK parsing and
     # official checksum validation. Do not install the third-party application.
     tap(find("设置"))
@@ -179,11 +184,20 @@ try:
     tap(find("GitHub 官方直连"))
     tap(find("返回设置"))
     tap(find("返回应用列表"))
+    update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
+    if update:
+        tap(find("一键更新", exact=True))
+        confirmation = dump("bulk_update_confirmation")
+        check("Bulk update asks before downloading",
+              bool(elements(confirmation, "确认一键更新"))
+              and bool(elements(confirmation, "Material Files")))
+        tap(find("取消", exact=True))
+        check("Cancelling confirmation returns to catalog",
+              not elements(dump("bulk_update_dismissed"), "确认一键更新"))
     project = "osu! (lazer)" if sdk == 35 else "Material Files"
     tap(find(project))
     # A second tap at the same position must not schedule a second download.
     preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
-    update = sdk == 30 and os.getenv("SMOKE_UPDATE") == "1"
     label = "下载 tachyon 预览版" if preview else ("更新" if update else "下载官方 APK")
     if update:
         check("Major update badge shown", bool(elements(dump("major_upgrade"), "大版本更新")))

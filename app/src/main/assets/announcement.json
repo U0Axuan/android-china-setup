@@ -1,6 +1,18 @@
 {
-  "id": "update-controls",
+  "id": "v0.8.4",
   "active": true,
-  "zh": "一键更新可批量下载新版 APK，下载后在应用卡片安装。",
-  "en": "Update all downloads new APKs. Install them from their app cards."
+  "zh": "v0.8.4 已发布：新增 MaaMeow，下载支持暂停和取消。",
+  "en": "v0.8.4 adds MaaMeow, plus pause and cancel for downloads.",
+  "history": [
+    {
+      "id": "v0.8.3",
+      "zh": "v0.8.3：新增 Kazumi、GKD、ZeroDroid、ACS 和首页下拉刷新。",
+      "en": "v0.8.3 added four apps and pull-to-refresh."
+    },
+    {
+      "id": "v0.8.2",
+      "zh": "一键更新可批量下载新版 APK，下载后在应用卡片安装。",
+      "en": "Update all downloads new APKs. Install them from their app cards."
+    }
+  ]
 }

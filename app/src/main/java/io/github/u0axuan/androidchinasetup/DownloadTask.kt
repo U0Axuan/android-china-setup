@@ -17,6 +17,27 @@ internal object DownloadTask {
     var updateDownload by mutableStateOf(false)
         private set
 
+    var paused by mutableStateOf(false)
+        private set
+    var cancelled by mutableStateOf(false)
+        private set
+    private var control: TransferControl? = null
+
+    fun togglePause() {
+        if (!downloadBusy || cancelled) return
+        paused = !paused
+        control?.pause(paused)
+    }
+
+    fun clearCancellation() { if (!downloadBusy) cancelled = false }
+
+    fun cancel() {
+        if (!downloadBusy || cancelled) return
+        cancelled = true
+        paused = false
+        control?.cancel()
+    }
+
     var activeRepository by mutableStateOf("")
         private set
     data class Pending(val file: File, val packageId: String, val code: Long)
@@ -54,6 +75,10 @@ internal object DownloadTask {
     fun start(context: Context, repository: String, preferred: String, updating: Boolean,
               options: NetworkOptions, chosen: SourceSelection, expectedPackage: String = "", preview: Boolean = false) {
         if (downloadBusy) return
+        val transfer = TransferControl()
+        control = transfer
+        paused = false
+        cancelled = false
         downloadBusy = true
         activeRepository = repository
         messages.remove(repository)
@@ -62,7 +87,9 @@ internal object DownloadTask {
         updateDownload = updating
         val downloader = ApkDownloader(context)
         Thread {
+            var temporary: File? = null
             try {
+                transfer.checkpoint()
                 val asset = downloader.findLatestApk(repository, options, preferred, preview)
                 main.post { downloadText = DownloadSources.explain(asset, chosen) }
                 var previous = -1
@@ -76,8 +103,11 @@ internal object DownloadTask {
                     { text ->
                         previous = -1
                         main.post { downloadText = text; downloadPercent = -1 }
-                    }
+                    },
+                    transfer::checkpoint
                 )
+                temporary = file
+                transfer.checkpoint()
                 if (expectedPackage.isNotBlank()) {
                     @Suppress("DEPRECATION")
                     val archive = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
@@ -106,8 +136,15 @@ internal object DownloadTask {
                     val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
                         ?: error("无法读取 APK 版本")
                     val destination = savedApk(context, repository)
-                    require(file.renameTo(destination)) { "保存已校验的安装包失败" }
+                    // Commit the verified file on the UI thread so Cancel and completion are ordered.
                     main.post {
+                        if (cancelled || !file.renameTo(destination)) {
+                            file.delete()
+                            downloadText = if (cancelled) "下载已取消" else "下载失败：保存安装包失败"
+                            messages[repository] = downloadText
+                            downloadBusy = false
+                            return@post
+                        }
                         pending[repository] = Pending(destination, info.packageName, info.longVersionCode)
                         records(context).edit().putString(repository,
                             "${info.packageName}|${info.longVersionCode}|${destination.length()}").apply()
@@ -116,8 +153,9 @@ internal object DownloadTask {
                     }
                 }
             } catch (e: Exception) {
+                temporary?.delete()
                 main.post {
-                    downloadText = "下载失败：" + (e.message ?: "网络不可用")
+                    downloadText = if (cancelled) "下载已取消" else "下载失败：" + (e.message ?: "网络不可用")
                     messages[repository] = downloadText
                     downloadBusy = false
                 }

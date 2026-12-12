@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.8.3** 新增 Kazumi、GKD、ZeroDroid 和 ACS，支持首页下拉刷新和展开已隐藏的公告。
+> **v0.8.4** 新增 MaaMeow，支持暂停与取消下载、批量更新确认和历史公告。
 
-[本次修复说明](docs/RELEASE_NOTES_v0.8.3.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次修复说明](docs/RELEASE_NOTES_v0.8.4.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能
