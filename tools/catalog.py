@@ -24,7 +24,7 @@ HIGH_RISK = {"GhostLock", "DirtyFrag", "KSuRoot"}
 ALLOWED = {
     "name", "category", "summary", "readmeSnapshot", "homepage",
     "readmeUrl", "repository", "notice", "risk", "downloadMode",
-    "preferredApkRegex", "logoPath", "packageName", "releaseVersion"
+    "preferredApkRegex", "logoPath", "packageName", "releaseVersion", "edition", "apkAssetName", "delistedReason"
 }
 LIMIT_BYTES = 256 * 1024
 
@@ -53,6 +53,7 @@ def validate(data):
     if not isinstance(data, list) or not 1 <= len(data) <= 300:
         raise ValueError("目录项目数必须在 1–300 之间")
     names = set()
+    repositories = {}
     for i, app in enumerate(data):
         if not isinstance(app, dict):
             raise ValueError(f"第 {i+1} 项必须为对象")
@@ -79,6 +80,21 @@ def validate(data):
             raise ValueError(f"{name} 的 Android 包名无效")
         if len(app.get("releaseVersion", "")) > 80:
             raise ValueError(f"{name} 的发行版本过长")
+        edition = app.get("edition", "")
+        asset = app.get("apkAssetName", "")
+        reason = app.get("delistedReason", "")
+        if not isinstance(reason, str) or len(reason) > 200 or (reason and not reason.strip()):
+            raise ValueError(f"{name} 的下架原因无效")
+        if edition:
+            if (not isinstance(edition, str) or not re.fullmatch(r"[a-z0-9-]{1,30}", edition)
+                    or not repo or not app.get("packageName") or not app.get("releaseVersion")
+                    or app.get("preferredApkRegex")
+                    or not isinstance(asset, str) or not re.fullmatch(r"[A-Za-z0-9_.+()-]{1,120}\.apk", asset, re.I)):
+                raise ValueError(f"{name} 必须提供独立版别、包名及精确 APK 文件名")
+        elif asset or repo.lower() == "zhihu-plus/android":
+            raise ValueError(f"{name} 缺少明确版别")
+        if repo:
+            repositories.setdefault(repo.lower(), []).append(app)
         mode = app.get("downloadMode", "auto")
         risk = app.get("risk", "")
         if mode not in ("auto", "external") or risk not in ("", "caution", "high"):
@@ -105,10 +121,32 @@ def validate(data):
                 re.compile(regex)
             except re.error as exc:
                 raise ValueError(f"{name} 的 APK 正则表达式无效: {exc}") from exc
+    for repo, siblings in repositories.items():
+        if len(siblings) > 1 and any(
+            len({app.get(field, "").lower() for app in siblings}) != len(siblings)
+            or not all(app.get(field) for app in siblings)
+            for field in ("edition", "packageName", "apkAssetName")
+        ):
+            raise ValueError(f"{repo} 的版别、包名及 APK 必须独立")
     size = len(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"))
     if size > LIMIT_BYTES:
         raise ValueError("清单超过 256 KiB")
     return len(data)
+
+def identity(app):
+    repo = app.get("repository", "").lower()
+    return (repo, app.get("edition", "") if repo else app["name"])
+
+
+def check_transitions(base, candidate):
+    current = {identity(app): app for app in candidate}
+    for previous in base:
+        match = current.get(identity(previous))
+        if match is None:
+            raise ValueError(f"{previous['name']} 被直接移除。仅对明确版别设置 delistedReason。")
+        if previous.get("edition") and previous.get("packageName") != match.get("packageName"):
+            raise ValueError(f"{previous['name']} 的安装包名发生变化，须新增独立版别。")
+
 
 def read(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -182,6 +220,21 @@ def selftest():
             pass
         else:
             raise AssertionError("Invalid metadata unexpectedly accepted")
+    lite = dict(sample[0], name="Example Lite", edition="lite", releaseVersion="v1.0", packageName="com.example.lite", apkAssetName="lite.apk")
+    full = dict(sample[0], name="Example Full", edition="full", releaseVersion="v1.0", packageName="com.example.full", apkAssetName="full.apk")
+    assert validate([lite, full]) == 2
+    check_transitions([lite, full], [dict(lite, delistedReason="Upstream retired Lite"), full])
+    for operation in (
+        lambda: validate([lite, dict(full, apkAssetName="lite.apk")]),
+        lambda: validate([lite, dict(full, packageName="com.example.lite")]),
+        lambda: check_transitions([lite, full], [full]),
+    ):
+        try:
+            operation()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Ambiguous edition or implicit delisting accepted")
     with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / "apps.json"
         write(path, sample)
@@ -193,6 +246,8 @@ def main():
     parser.add_argument("--file", type=Path, default=DEFAULT, help="Target catalog JSON")
     command = parser.add_subparsers(dest="command", required=True)
     command.add_parser("validate", help="Validate catalog; no Android build required")
+    transition = command.add_parser("check-transitions", help="Reject ambiguous or implicit delistings")
+    transition.add_argument("--base", type=Path, required=True)
     command.add_parser("selftest", help="Run safe offline catalog editor tests")
     cmd = command.add_parser("add", help="Add one app; changes only catalog/apps.json")
     cmd.add_argument("--name", required=True)
@@ -213,7 +268,11 @@ def main():
         selftest()
         return
     apps = read(args.file)
-    if args.command == "add":
+    if args.command == "check-transitions":
+        validate(apps)
+        check_transitions(read(args.base), apps)
+        print("PASS: catalog identities and delisting transitions")
+    elif args.command == "add":
         apps = add(apps, args)
         write(args.file, apps)
         print(f"已添加 {args.name}。只需提交 {args.file}，无需重新编译 APK。")

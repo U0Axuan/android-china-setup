@@ -15,9 +15,9 @@ class UpstreamRepository(private val context: Context) {
     private val lock = Any()
     private fun key(repo: String) = repo.replace("/", "__")
 
-    fun cached(repo: String, logoPath: String = ""): UpstreamInfo {
+    fun cached(repo: String, logoPath: String = "", catalogId: String = repo): UpstreamInfo {
         if (repo.isBlank()) return UpstreamInfo()
-        val json = synchronized(lock) { prefs.getString(key(repo), null) } ?: return UpstreamInfo()
+        val json = synchronized(lock) { prefs.getString(key(catalogId), null) } ?: return UpstreamInfo()
         return runCatching {
             val obj = JSONObject(json)
             UpstreamInfo(
@@ -71,9 +71,9 @@ class UpstreamRepository(private val context: Context) {
     }
 
     /** Called on a worker, not from a Compose composition or scrolling callback. */
-    fun update(repo: String, logoPath: String = "", preferred: String = ""): UpstreamInfo {
+    fun update(repo: String, logoPath: String = "", preferred: String = "", catalogId: String = repo): UpstreamInfo {
         if (!Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""").matches(repo)) return UpstreamInfo()
-        val old = cached(repo, logoPath)
+        val old = cached(repo, logoPath, catalogId)
         val meta = runCatching { getJson("https://api.github.com/repos/$repo") }.getOrNull()
             ?: return old
         val branch = meta.optString("default_branch", "main").takeIf {
@@ -95,12 +95,12 @@ class UpstreamRepository(private val context: Context) {
         }.getOrDefault("").ifBlank { old.version }
         val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath, version)
         synchronized(lock) {
-            prefs.edit().putString(key(repo), JSONObject()
+            prefs.edit().putString(key(catalogId), JSONObject()
                 .put("stars", info.stars ?: -1)
                 .put("logo", info.logo).put("version", info.version)
                 .put("iconPath", logoPath)
                 .put("readme", info.readme).toString())
-                .putLong(key(repo) + "-time", System.currentTimeMillis()).apply()
+                .putLong(key(catalogId) + "-time", System.currentTimeMillis()).apply()
         }
         return info
     }

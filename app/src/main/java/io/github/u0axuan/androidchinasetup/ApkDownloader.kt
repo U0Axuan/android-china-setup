@@ -44,12 +44,19 @@ class ApkDownloader(private val context: Context) {
         }
     }
 
-    fun findLatestApk(repository: String, options: NetworkOptions, preferredApkRegex: String = "", preview: Boolean = false): ReleaseAsset {
+    fun findLatestApk(repository: String, options: NetworkOptions, preferredApkRegex: String = "", preview: Boolean = false,
+                      verifiedTag: String = ""): ReleaseAsset {
         require(Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").matches(repository)) { "项目地址不合法" }
         val assets = try {
             release(repository, options, preferredApkRegex, preview).getJSONArray("assets")
         } catch (e: ReleaseLimit) {
-            webReleaseAssets(repository, options, preview)
+            val latest = runCatching { webReleaseAssets(repository, options, preview) }
+            val listing = latest.getOrNull()
+            val matches = listing != null && (preferredApkRegex.isBlank() ||
+                (0 until listing.length()).any { Regex(preferredApkRegex).matches(listing.getJSONObject(it).optString("name")) })
+            if (!preview && !matches && verifiedTag.matches(Regex("[vV]?[0-9]+(?:\\.[0-9]+){1,4}"))) {
+                expandedAssets(repository, verifiedTag, options)
+            } else latest.getOrThrow()
         }
         val candidates = mutableListOf<JSONObject>()
         for (i in 0 until assets.length()) {
@@ -141,6 +148,11 @@ class ApkDownloader(private val context: Context) {
             target.removePrefix("$base/tag/")
             }
         } finally { latest.disconnect() }
+        return expandedAssets(repo, tag, options)
+    }
+
+    private fun expandedAssets(repo: String, tag: String, options: NetworkOptions): org.json.JSONArray {
+        val base = "https://github.com/$repo/releases"
         val listing = connection("$base/expanded_assets/$tag", options)
         try {
             listing.instanceFollowRedirects = false

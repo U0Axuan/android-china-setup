@@ -93,30 +93,30 @@ class MainActivity : ComponentActivity() {
         }
         val upstream = remember { UpstreamRepository(this) }
         var metadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
-            .associate { it.repository to upstream.cached(it.repository, it.logoPath) }) }
+            .associate { it.catalogId to upstream.cached(it.repository, it.logoPath, it.catalogId) }) }
         val seenMetadata = remember { mutableSetOf<Pair<String, String>>() }
         val metadataPending = remember { mutableSetOf<String>() }
         val metadataSemaphore = remember { java.util.concurrent.Semaphore(4) }
-        fun loadMetadata(repository: String, force: Boolean = false) {
-            if (repository.isBlank() || (!force && !upstream.isStale(repository))) return
+        fun loadMetadata(app: CatalogApp, force: Boolean = false) {
+            val id = app.catalogId
+            if (id.isBlank() || (!force && !upstream.isStale(id))) return
             synchronized(metadataPending) {
-                if (!metadataPending.add(repository)) return
+                if (!metadataPending.add(id)) return
             }
             Thread {
                 metadataSemaphore.acquireUninterruptibly()
                 try {
-                    val entry = apps.firstOrNull { it.repository == repository }
-                    val result = upstream.update(repository, entry?.logoPath.orEmpty(), entry?.preferredApkRegex.orEmpty())
-                    runOnUiThread { metadata = metadata + (repository to result) }
+                    val result = upstream.update(app.repository, app.logoPath, app.apkSelector, id)
+                    runOnUiThread { metadata = metadata + (id to result) }
                 } finally {
                     metadataSemaphore.release()
-                    synchronized(metadataPending) { metadataPending.remove(repository) }
+                    synchronized(metadataPending) { metadataPending.remove(id) }
                 }
             }.start()
         }
         LaunchedEffect(installed, apps) {
             apps.filter { it.canDownload && it.packageName in installed }
-                .forEach { loadMetadata(it.repository) }
+                .forEach { loadMetadata(it) }
         }
         val downloader = remember { ApkDownloader(this) }
         val benchmark = remember { SourceBenchmarker() }
@@ -177,25 +177,26 @@ class MainActivity : ComponentActivity() {
                              else app?.repository.orEmpty()
             if (repository.isBlank()) return
             if (updating) settingsOpen = true
-            DownloadTask.start(applicationContext, repository, app?.preferredApkRegex.orEmpty(),
-                updating, network(), sources(), app?.packageName.orEmpty(), preview)
+            DownloadTask.start(applicationContext, repository, app?.apkSelector.orEmpty(),
+                updating, network(), sources(), app?.packageName.orEmpty(), preview, app?.catalogId ?: repository,
+                app?.releaseVersion.orEmpty().takeIf { app?.edition?.isNotBlank() == true }.orEmpty())
         }
 
         val updates = apps.filter { app ->
             val local = installed[app.packageName]
-            val latest = metadata[app.repository]?.version.orEmpty().ifBlank { app.releaseVersion }
+            val latest = metadata[app.catalogId]?.version.orEmpty().ifBlank { app.releaseVersion }
             app.canDownload && local != null &&
                 AppVersions(local, latest, app.repository == "ppy/osu").canInstall &&
-                app.repository !in DownloadTask.pending
+                app.catalogId !in DownloadTask.pending
         }
         var updateQueue by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
         LaunchedEffect(updateQueue, downloadBusy, apps) {
             if (!downloadBusy && updateQueue.isNotEmpty()) {
-                val next = apps.firstOrNull { it.repository == updateQueue.first() }
+                val next = apps.firstOrNull { it.catalogId == updateQueue.first() }
                 updateQueue = ArrayList(updateQueue.drop(1))
                 if (DownloadTask.cancelled) {
                     updateQueue = arrayListOf()
-                } else if (next != null && next.repository !in DownloadTask.pending) {
+                } else if (next != null && next.catalogId !in DownloadTask.pending) {
                     startDownload(next, false)
                 }
             }
@@ -315,7 +316,7 @@ class MainActivity : ComponentActivity() {
                         catalogStatus = result.message
                         if (fromHome) refreshFeedback = "云端目录已刷新"
                         if (manual) result.apps.filter { it.packageName in installed }
-                            .forEach { loadMetadata(it.repository, force = true) }
+                            .forEach { loadMetadata(it, force = true) }
                         catalogBusy = false
                     }
                 } catch (e: Exception) {
@@ -404,9 +405,9 @@ class MainActivity : ComponentActivity() {
                             },
                             onInstall = ::installDownloaded,
                             onVisible = { app ->
-                                if (app.repository.isNotBlank() && seenMetadata.add(app.repository to app.logoPath)) {
-                                    val changed = metadata[app.repository]?.logoPath != app.logoPath
-                                    loadMetadata(app.repository, force = changed)
+                                if (app.repository.isNotBlank() && seenMetadata.add(app.catalogId to app.logoPath)) {
+                                    val changed = metadata[app.catalogId]?.logoPath != app.logoPath
+                                    loadMetadata(app, force = changed)
                                 }
                             },
                             onDetails = { detailName = it.name },
@@ -471,7 +472,7 @@ class MainActivity : ComponentActivity() {
                     val app = detail
                     if (app != null && !settingsOpen) {
                         CatalogDetail(
-                            app = app, busy = downloadBusy, upstream = metadata[app.repository], installed = installed[app.packageName],
+                            app = app, busy = downloadBusy, upstream = metadata[app.catalogId], installed = installed[app.packageName],
                             onInstall = ::installDownloaded, onPreview = { startDownload(it, false, true) },
                             onDismiss = { detailName = null },
                             onDownload = { startDownload(it, false) },
@@ -498,7 +499,7 @@ class MainActivity : ComponentActivity() {
                             confirmUpdates = false
                             // A previous cancellation must not affect a newly confirmed batch.
                             DownloadTask.clearCancellation()
-                            updateQueue = ArrayList(updates.map { it.repository })
+                            updateQueue = ArrayList(updates.map { it.catalogId })
                         }) { Text(ui("开始下载")) }
                     },
                     dismissButton = {

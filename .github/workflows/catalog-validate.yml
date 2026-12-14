@@ -13,6 +13,7 @@ on:
     paths:
       - 'catalog/apps.json'
       - 'tools/catalog.py'
+      - 'tools/catalog_audit.py'
       - 'tools/logo_audit.py'
       - '.github/workflows/catalog-validate.yml'
   workflow_dispatch:
@@ -27,10 +28,21 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check per-edition delisting and identity changes
+        if: github.event_name == 'pull_request'
+        run: |
+          git show HEAD^1:catalog/apps.json > "${RUNNER_TEMP}/catalog-base.json"
+          python3 tools/catalog.py check-transitions --base "${RUNNER_TEMP}/catalog-base.json"
       - name: Validate entries and download safety policies
         run: python3 tools/catalog.py validate
       - name: Exercise fast-add CLI and invalid metadata rejection
         run: python3 tools/catalog.py selftest
+      - name: Verify exact assets in the stable release for each edition
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/catalog_audit.py --editions
       - name: Audit open-source, release, activity and security evidence
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
