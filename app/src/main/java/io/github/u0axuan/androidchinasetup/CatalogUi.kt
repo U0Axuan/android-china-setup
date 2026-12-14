@@ -118,8 +118,8 @@ fun CatalogHome(
                     }
                 }
                 items(entries, key = { it.name }, contentType = { "app" }) { app ->
-                    LaunchedEffect(app.repository, app.logoPath) { onVisible(app) }
-                    CatalogRow(app, busy, metadata[app.repository], installed[app.packageName], onInstall, onDetails, onDownload)
+                    LaunchedEffect(app.catalogId, app.logoPath) { onVisible(app) }
+                    CatalogRow(app, busy, metadata[app.catalogId], installed[app.packageName], onInstall, onDetails, onDownload)
                 }
             }
         }
@@ -203,7 +203,7 @@ private fun ProjectMetadata(versions: AppVersions, stars: Int?, downloadable: Bo
 @Composable
 private fun PackageAction(app: CatalogApp, versions: AppVersions, busy: Boolean, detail: Boolean,
                           install: (String) -> Unit, download: (CatalogApp) -> Unit) {
-    val repo = app.repository
+    val repo = app.catalogId
     val running = busy && DownloadTask.activeRepository == repo
     val ready = DownloadTask.pending.containsKey(repo)
     val failed = DownloadTask.messages[repo]?.startsWith("下载失败") == true
@@ -225,8 +225,8 @@ private fun PackageAction(app: CatalogApp, versions: AppVersions, busy: Boolean,
 
 @Composable
 private fun PackageProgress(app: CatalogApp) {
-    val running = DownloadTask.downloadBusy && DownloadTask.activeRepository == app.repository
-    val message = DownloadTask.messages[app.repository]
+    val running = DownloadTask.downloadBusy && DownloadTask.activeRepository == app.catalogId
+    val message = DownloadTask.messages[app.catalogId]
     if (running) {
         val percent = DownloadTask.downloadPercent
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

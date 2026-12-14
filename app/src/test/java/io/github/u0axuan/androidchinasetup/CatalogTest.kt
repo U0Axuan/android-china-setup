@@ -86,4 +86,23 @@ class CatalogTest {
         val result = Catalog.parse(org.json.JSONArray().put(app).toString())
         assertFalse(result.single().canDownload)
     }
+
+    @Test fun variantsOfOneUpstreamUseDifferentIdentitiesAndAssets() {
+        val lite = jsonApp("知乎++ Lite").put("repository", "zhihu-plus/android")
+            .put("edition", "lite").put("packageName", "com.github.zhihuplus.lite")
+            .put("preferredApkRegex", "").put("apkAssetName", "zhihu++-lite.apk")
+        val full = jsonApp("知乎++ 完整版").put("repository", "zhihu-plus/android")
+            .put("edition", "full").put("packageName", "com.github.zhihuplus")
+            .put("preferredApkRegex", "").put("apkAssetName", "zhihu++-full.apk")
+        val legacy = jsonApp("知乎++").put("repository", "zhihu-plus/android")
+        val all = org.json.JSONArray().put(lite).put(full).put(legacy)
+        val apps = Catalog.parse(all.toString())
+        assertEquals(listOf("zhihu-plus/android:lite", "zhihu-plus/android:full"), apps.map { it.catalogId })
+        assertTrue(Regex(apps[0].apkSelector).matches("zhihu++-lite.apk"))
+        assertFalse(Regex(apps[0].apkSelector).matches("zhihu++-full.apk"))
+        lite.put("delistedReason", "Upstream retired Lite")
+        assertEquals("zhihu-plus/android:full", Catalog.parse(all.toString()).single().catalogId)
+        lite.put("apkAssetName", "zhihu++-full.apk")
+        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(all.toString()) }
+    }
 }

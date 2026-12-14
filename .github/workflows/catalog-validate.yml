@@ -27,6 +27,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check per-edition delisting and identity changes
+        if: github.event_name == 'pull_request'
+        run: |
+          git show HEAD^1:catalog/apps.json > "${RUNNER_TEMP}/catalog-base.json"
+          python3 tools/catalog.py check-transitions --base "${RUNNER_TEMP}/catalog-base.json"
       - name: Validate entries and download safety policies
         run: python3 tools/catalog.py validate
       - name: Exercise fast-add CLI and invalid metadata rejection

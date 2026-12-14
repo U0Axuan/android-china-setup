@@ -22,10 +22,16 @@ data class CatalogApp(
     val preferredApkRegex: String = "",
     val logoPath: String = "",
     val packageName: String = "",
-    val releaseVersion: String = ""
+    val releaseVersion: String = "",
+    val edition: String = "",
+    val apkAssetName: String = "",
+    val delistedReason: String = ""
 ) {
+    val catalogId: String get() = if (edition.isEmpty()) repository else "$repository:$edition"
+    val apkSelector: String get() = if (apkAssetName.isEmpty()) preferredApkRegex
+        else Regex.escape(apkAssetName).let { "^$it$" }
     val canDownload: Boolean get() =
-        repository.isNotBlank() && downloadMode == "auto" && risk != "high"
+        delistedReason.isBlank() && repository.isNotBlank() && downloadMode == "auto" && risk != "high"
     val externalOnly: Boolean get() = !canDownload
 }
 
@@ -94,7 +100,10 @@ object Catalog {
                 preferredApkRegex = item.optString("preferredApkRegex"),
                 logoPath = item.optString("logoPath"),
                 packageName = item.optString("packageName"),
-                releaseVersion = item.optString("releaseVersion")
+                releaseVersion = item.optString("releaseVersion"),
+                edition = item.optString("edition"),
+                apkAssetName = item.optString("apkAssetName"),
+                delistedReason = item.optString("delistedReason")
             )
         }
         require(result.map { it.name }.distinct().size == result.size) { "应用名称重复" }
@@ -117,6 +126,25 @@ object Catalog {
                 (app.risk != "high" || app.downloadMode == "external") &&
                 (app.name !in highRiskNames || app.risk == "high")
         }) { "清单字段或 URL 不符合安全约束" }
-        return result.filterNot { it.repository.equals("zhihu-plus/android", ignoreCase = true) || it.name == "知乎++" }
+        // Legacy caches may contain an ambiguous entry from before the split.
+        val identified = result.filterNot {
+            it.repository.equals("zhihu-plus/android", ignoreCase = true) && it.edition.isBlank()
+        }
+        require(identified.all {
+            it.delistedReason.length <= 200 &&
+                (it.edition.isBlank() || (it.edition.matches(Regex("[a-z0-9-]{1,30}")) &&
+                    it.repository.isNotBlank() && it.packageName.isNotBlank() && it.preferredApkRegex.isEmpty() &&
+                    it.apkAssetName.matches(Regex("""[A-Za-z0-9_.+()-]{1,120}\.apk""", RegexOption.IGNORE_CASE)))) &&
+                (it.edition.isNotBlank() || it.apkAssetName.isBlank())
+        }) { "目录版本缺少独立包名或精确 APK 名称" }
+        for (siblings in identified.filter { it.repository.isNotBlank() }.groupBy { it.repository.lowercase() }.values) {
+            if (siblings.size <= 1) continue
+            require(siblings.all { it.edition.isNotEmpty() } &&
+                siblings.distinctBy { it.edition }.size == siblings.size &&
+                siblings.distinctBy { it.packageName }.size == siblings.size &&
+                siblings.distinctBy { it.apkAssetName.lowercase() }.size == siblings.size
+            ) { "同仓库的多个版本必须使用独立标识、包名和 APK" }
+        }
+        return identified.filter { it.delistedReason.isBlank() }
     }
 }

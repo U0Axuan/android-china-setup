@@ -33,6 +33,32 @@
     "releaseVersion": "v0.10.1"
   },
   {
+    "name": "知乎++ Lite",
+    "category": "日常与效率",
+    "summary": "轻量版，包含日常阅读与搜索功能，未内置完整版的端侧内容过滤模型。",
+    "readmeSnapshot": "轻量版，包含日常阅读与搜索功能，未内置完整版的端侧内容过滤模型。",
+    "homepage": "https://github.com/zhihu-plus/android",
+    "readmeUrl": "https://github.com/zhihu-plus/android#readme",
+    "repository": "zhihu-plus/android",
+    "packageName": "com.github.zhihuplus.lite",
+    "edition": "lite",
+    "apkAssetName": "zhihu++-lite.apk",
+    "releaseVersion": "0.32.3"
+  },
+  {
+    "name": "知乎++ 完整版",
+    "category": "日常与效率",
+    "summary": "完整版，包含本地模型和端侧智能内容过滤；安装包约 149 MB。",
+    "readmeSnapshot": "完整版，包含本地模型和端侧智能内容过滤；安装包约 149 MB。",
+    "homepage": "https://github.com/zhihu-plus/android",
+    "readmeUrl": "https://github.com/zhihu-plus/android#readme",
+    "repository": "zhihu-plus/android",
+    "packageName": "com.github.zhihuplus",
+    "edition": "full",
+    "apkAssetName": "zhihu++-full.apk",
+    "releaseVersion": "0.32.2"
+  },
+  {
     "name": "X手势（XGesture）",
     "category": "日常与效率",
     "summary": "全局手势、单手指针、文字处理和悬浮操作工具。",

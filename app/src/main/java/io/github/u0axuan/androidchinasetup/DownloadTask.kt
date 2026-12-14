@@ -73,15 +73,16 @@ internal object DownloadTask {
     }
 
     fun start(context: Context, repository: String, preferred: String, updating: Boolean,
-              options: NetworkOptions, chosen: SourceSelection, expectedPackage: String = "", preview: Boolean = false) {
+              options: NetworkOptions, chosen: SourceSelection, expectedPackage: String = "", preview: Boolean = false,
+              catalogId: String = repository, verifiedTag: String = "") {
         if (downloadBusy) return
         val transfer = TransferControl()
         control = transfer
         paused = false
         cancelled = false
         downloadBusy = true
-        activeRepository = repository
-        messages.remove(repository)
+        activeRepository = catalogId
+        messages.remove(catalogId)
         downloadPercent = -1
         downloadText = "正在获取官方发布信息…"
         updateDownload = updating
@@ -90,7 +91,7 @@ internal object DownloadTask {
             var temporary: File? = null
             try {
                 transfer.checkpoint()
-                val asset = downloader.findLatestApk(repository, options, preferred, preview)
+                val asset = downloader.findLatestApk(repository, options, preferred, preview, verifiedTag)
                 main.post { downloadText = DownloadSources.explain(asset, chosen) }
                 var previous = -1
                 val file = downloader.download(asset, options, chosen,
@@ -128,25 +129,25 @@ internal object DownloadTask {
                     file.delete()
                     main.post {
                         downloadText = "更新包签名与当前安装版本不一致，已拒绝覆盖安装。"
-                        messages[repository] = downloadText
+                        messages[catalogId] = downloadText
                         downloadBusy = false
                     }
                 } else {
                     @Suppress("DEPRECATION")
                     val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
                         ?: error("无法读取 APK 版本")
-                    val destination = savedApk(context, repository)
+                    val destination = savedApk(context, catalogId)
                     // Commit the verified file on the UI thread so Cancel and completion are ordered.
                     main.post {
                         if (cancelled || !file.renameTo(destination)) {
                             file.delete()
                             downloadText = if (cancelled) "下载已取消" else "下载失败：保存安装包失败"
-                            messages[repository] = downloadText
+                            messages[catalogId] = downloadText
                             downloadBusy = false
                             return@post
                         }
-                        pending[repository] = Pending(destination, info.packageName, info.longVersionCode)
-                        records(context).edit().putString(repository,
+                        pending[catalogId] = Pending(destination, info.packageName, info.longVersionCode)
+                        records(context).edit().putString(catalogId,
                             "${info.packageName}|${info.longVersionCode}|${destination.length()}").apply()
                         downloadText = "APK 下载完成，等待 Android 系统安装确认"
                         downloadBusy = false
@@ -156,7 +157,7 @@ internal object DownloadTask {
                 temporary?.delete()
                 main.post {
                     downloadText = if (cancelled) "下载已取消" else "下载失败：" + (e.message ?: "网络不可用")
-                    messages[repository] = downloadText
+                    messages[catalogId] = downloadText
                     downloadBusy = false
                 }
             }
