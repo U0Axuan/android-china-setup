@@ -87,7 +87,8 @@ def validate(data):
             raise ValueError(f"{name} 的下架原因无效")
         if edition:
             if (not isinstance(edition, str) or not re.fullmatch(r"[a-z0-9-]{1,30}", edition)
-                    or not repo or not app.get("packageName") or app.get("preferredApkRegex")
+                    or not repo or not app.get("packageName") or not app.get("releaseVersion")
+                    or app.get("preferredApkRegex")
                     or not isinstance(asset, str) or not re.fullmatch(r"[A-Za-z0-9_.+()-]{1,120}\.apk", asset, re.I)):
                 raise ValueError(f"{name} 必须提供独立版别、包名及精确 APK 文件名")
         elif asset or repo.lower() == "zhihu-plus/android":
@@ -219,8 +220,8 @@ def selftest():
             pass
         else:
             raise AssertionError("Invalid metadata unexpectedly accepted")
-    lite = dict(sample[0], name="Example Lite", edition="lite", packageName="com.example.lite", apkAssetName="lite.apk")
-    full = dict(sample[0], name="Example Full", edition="full", packageName="com.example.full", apkAssetName="full.apk")
+    lite = dict(sample[0], name="Example Lite", edition="lite", releaseVersion="v1.0", packageName="com.example.lite", apkAssetName="lite.apk")
+    full = dict(sample[0], name="Example Full", edition="full", releaseVersion="v1.0", packageName="com.example.full", apkAssetName="full.apk")
     assert validate([lite, full]) == 2
     check_transitions([lite, full], [dict(lite, delistedReason="Upstream retired Lite"), full])
     for operation in (

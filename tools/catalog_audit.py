@@ -90,9 +90,23 @@ def audit(app):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--file", type=Path, default=CATALOG)
+    p.add_argument("--editions", action="store_true", help="Verify named stable release assets for each listed edition")
     p.add_argument("--strict", action="store_true", help="Optional manual strict mode; CI uses non-blocking warnings")
     args = p.parse_args()
     apps = json.loads(args.file.read_text(encoding="utf-8"))
+    if args.editions:
+        for app in apps:
+            if not app.get("edition") or app.get("delistedReason"):
+                continue
+            repo = app["repository"]
+            tag = urllib.parse.quote(app["releaseVersion"], safe="")
+            release, error = fetch(f"/repos/{repo}/releases/tags/{tag}")
+            if (error or release.get("draft") or release.get("prerelease") or not any(
+                    asset.get("name") == app["apkAssetName"] for asset in release.get("assets", []))):
+                print(f"::error::{app['name']} {tag}: 无法核实稳定发行中的 {app['apkAssetName']} ({error or '发行类型或资产不匹配'})")
+                return 1
+            print(f"PASS: {app['name']} {tag} · {app['apkAssetName']}")
+        return 0
     findings = []
     for app in apps:
         findings.extend(audit(app))
