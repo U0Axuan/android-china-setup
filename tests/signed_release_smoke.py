@@ -196,7 +196,6 @@ try:
               not elements(dump("bulk_update_dismissed"), "确认一键更新"))
     project = "osu! (lazer)" if sdk == 35 else "Material Files"
     tap(find(project))
-    # A second tap at the same position must not schedule a second download.
     preview = project == "osu! (lazer)" and os.getenv("SMOKE_PREVIEW") == "1"
     label = "下载 tachyon 预览版" if preview else ("更新" if update else "下载官方 APK")
     if update:
@@ -204,7 +203,7 @@ try:
     button = bounds(find(label, exact=True))
     x, y = str((button[0]+button[2])//2), str((button[1]+button[3])//2)
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
-    adb("shell", "input", "tap", x, y)
+    # Progress controls can occupy the old button position after the tap.
     adb("shell", "input", "tap", x, y)
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     time.sleep(2)
