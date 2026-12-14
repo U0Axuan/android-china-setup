@@ -56,7 +56,8 @@
     "packageName": "com.github.zhihuplus",
     "edition": "full",
     "apkAssetName": "zhihu++-full.apk",
-    "releaseVersion": "0.32.2"
+    "releaseVersion": "0.32.2",
+    "delistedReason": "目录维护决定：仅下架知乎++完整版，保留 Lite 版。"
   },
   {
     "name": "X手势（XGesture）",
