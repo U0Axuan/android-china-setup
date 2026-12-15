@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.8.6** 修正知乎++ Lite 发行来源，识别从原仓库安装的应用。
+> **v0.8.7** 项目详情的简介、离线摘要与 README 支持 Markdown 排版。
 
-[本次修复说明](docs/RELEASE_NOTES_v0.8.6.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次修复说明](docs/RELEASE_NOTES_v0.8.7.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能
