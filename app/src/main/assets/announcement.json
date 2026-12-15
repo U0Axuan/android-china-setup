@@ -1,8 +1,8 @@
 {
   "id": "v0.8.7",
   "active": true,
-  "zh": "v0.8.7 项目详情支持 Markdown 排版。",
-  "en": "v0.8.7 adds Markdown formatting to project details.",
+  "zh": "v0.8.7 支持 Markdown 排版，首页新增「可更新应用」分类。",
+  "en": "v0.8.7 adds Markdown and an Updates available category.",
   "history": [
     {
       "id": "v0.8.6",

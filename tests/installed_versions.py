@@ -36,7 +36,7 @@ def inspect(expected, project=None):
                 run("adb", "shell", "input", "swipe", "520", "1450", "520", "1130", "500")
         else:
             eligible = expected in labels and any("本机 " in label for label in labels)
-        if eligible:
+        if eligible and ((expected == "更新") == ("可更新应用" in labels)):
             print("PASS: installed version action", expected)
             return
         time.sleep(0.5)

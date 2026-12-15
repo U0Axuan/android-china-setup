@@ -75,13 +75,17 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogHome(
-    apps: List<CatalogApp>, busy: Boolean,
+    apps: List<CatalogApp>, updatableApps: List<CatalogApp>, busy: Boolean,
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
     refreshing: Boolean, onRefresh: () -> Unit,
     announcement: Announcement?, onHideAnnouncement: () -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
-    val groups = remember(apps) { Catalog.grouped(apps) }
+    val groups = remember(apps, updatableApps) {
+        val updatableIds = updatableApps.mapTo(hashSetOf()) { it.catalogId }
+        val regular = Catalog.grouped(apps.filterNot { it.catalogId in updatableIds })
+        if (updatableApps.isEmpty()) regular else listOf("可更新应用" to updatableApps) + regular
+    }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh,
         modifier = Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
         LazyColumn(
@@ -116,7 +120,10 @@ fun CatalogHome(
                 item(key = "cat:$category", contentType = "category") {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(ui(category), style = MaterialTheme.typography.titleMedium,
+                        Text(ui(category), modifier = Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (category == "可更新应用") MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(8.dp))
                         Text(entries.size.toString(),

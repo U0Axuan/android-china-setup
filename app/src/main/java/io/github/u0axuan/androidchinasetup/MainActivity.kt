@@ -182,13 +182,13 @@ class MainActivity : ComponentActivity() {
                 app?.releaseVersion.orEmpty().takeIf { app?.edition?.isNotBlank() == true }.orEmpty())
         }
 
-        val updates = apps.filter { app ->
+        val updatableApps = apps.filter { app ->
             val local = installed[app.packageName]
             val latest = metadata[app.catalogId]?.version.orEmpty().ifBlank { app.releaseVersion }
             app.canDownload && local != null &&
-                AppVersions(local, latest, app.repository == "ppy/osu").canInstall &&
-                app.catalogId !in DownloadTask.pending
+                AppVersions(local, latest, app.repository == "ppy/osu").canInstall
         }
+        val updates = updatableApps.filterNot { it.catalogId in DownloadTask.pending }
         var updateQueue by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
         LaunchedEffect(updateQueue, downloadBusy, apps) {
             if (!downloadBusy && updateQueue.isNotEmpty()) {
@@ -396,7 +396,8 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                     if (!settingsOpen) {
                         CatalogHome(
-                            apps = apps, busy = downloadBusy, metadata = metadata, installed = installed,
+                            apps = apps, updatableApps = updatableApps, busy = downloadBusy,
+                            metadata = metadata, installed = installed,
                             refreshing = catalogBusy, onRefresh = { refreshCatalog(true, fromHome = true) },
                             announcement = announcement?.takeUnless { it.id == dismissedAnnouncement },
                             onHideAnnouncement = {
