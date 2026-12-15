@@ -1,5 +1,13 @@
 package io.github.u0axuan.androidchinasetup
 
+import java.net.URI
+import org.commonmark.Extension
+import org.commonmark.ext.gfm.tables.TableBlock
+import org.commonmark.ext.gfm.tables.TableRow
+import org.commonmark.ext.gfm.tables.TablesExtension
+import org.commonmark.node.Emphasis
+import org.commonmark.node.Link
+import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.BlockQuote
 import org.commonmark.node.BulletList
 import org.commonmark.node.Code
@@ -21,12 +29,37 @@ import org.commonmark.parser.Parser
 import org.jsoup.Jsoup
 
 /** A safe, readable representation of untrusted upstream Markdown, without a WebView. */
-data class ReadmePart(val type: Type, val text: String = "", val depth: Int = 0) {
-    enum class Type { HEADING, PARAGRAPH, BULLET, QUOTE, CODE, RULE }
+data class ReadmePart(
+    val type: Type,
+    val text: String = "",
+    val depth: Int = 0,
+    val spans: List<MarkdownSpan> = emptyList(),
+    val rows: List<List<ReadmePart>> = emptyList()
+) {
+    enum class Type { HEADING, PARAGRAPH, BULLET, QUOTE, CODE, RULE, TABLE }
+}
+
+data class MarkdownSpan(val start: Int, val end: Int, val kind: Kind, val url: String? = null) {
+    enum class Kind { BOLD, ITALIC, CODE, LINK }
 }
 
 object ReadmeDocument {
-    private val parser = Parser.builder().build()
+    private val extensions: List<Extension> = listOf(TablesExtension.create())
+    private val parser = Parser.builder().extensions(extensions).build()
+
+    internal fun resolveLink(destination: String, documentUrl: String?): String? {
+        if (destination.startsWith("//")) return null
+        val target = runCatching {
+            val uri = URI(destination)
+            if (uri.isAbsolute) uri else documentUrl?.let { URI(it).resolve(uri) }
+        }.getOrNull() ?: return null
+        return target.toASCIIString().takeIf {
+            target.scheme.equals("https", ignoreCase = true) &&
+                !target.host.isNullOrBlank() && target.userInfo == null
+        }
+    }
+
+    fun plainText(raw: String): String = parse(raw).joinToString(" ") { it.text }
 
     private val forbiddenHtml =
         "script,style,iframe,object,embed,svg,img,picture,source,video,form,button,nav,canvas"
@@ -78,17 +111,27 @@ object ReadmeDocument {
         walk(doc.body())
     }
 
-    private fun inline(parent: Node): String {
-        val output = StringBuilder()
+    private fun inline(parent: Node, prefix: String, documentUrl: String?): ReadmePart {
+        val output = StringBuilder(prefix)
+        val spans = mutableListOf<MarkdownSpan>()
         fun walk(node: Node) {
+            val start = output.length
+            var url: String? = null
+            val kind = when (node) {
+                is StrongEmphasis -> MarkdownSpan.Kind.BOLD
+                is Emphasis -> MarkdownSpan.Kind.ITALIC
+                is Code -> MarkdownSpan.Kind.CODE
+                is Link -> {
+                    url = resolveLink(node.destination, documentUrl)
+                    MarkdownSpan.Kind.LINK.takeIf { url != null }
+                }
+                else -> null
+            }
             when (node) {
                 is Text -> output.append(node.literal)
                 is Code -> output.append(node.literal)
-                is HtmlInline -> {
-                    val safe = htmlText(node.literal)
-                    if (safe.isNotBlank()) output.append(safe)
-                }
-                is Image -> Unit // Screenshots, badges and inline media do not become UI text.
+                is HtmlInline -> output.append(htmlText(node.literal))
+                is Image -> Unit
                 is HardLineBreak -> output.append('\n')
                 is SoftLineBreak -> output.append(' ')
                 else -> {
@@ -99,35 +142,61 @@ object ReadmeDocument {
                     }
                 }
             }
+            if (kind != null && output.length > start) spans.add(MarkdownSpan(start, output.length, kind, url))
         }
         var child = parent.firstChild
         while (child != null) {
             walk(child)
             child = child.next
         }
-        return output.toString().replace(Regex("[ \t]{2,}"), " ").trim()
+        val text = output.toString().take(8000)
+        return ReadmePart(ReadmePart.Type.PARAGRAPH, text,
+            spans = spans.filter { it.start < text.length }.map { it.copy(end = minOf(it.end, text.length)) })
     }
 
-    fun parse(raw: String): List<ReadmePart> {
+    fun parse(raw: String, documentUrl: String? = null): List<ReadmePart> {
         if (raw.isBlank()) return emptyList()
         val result = ArrayList<ReadmePart>()
         fun add(type: ReadmePart.Type, text: String = "", depth: Int = 0) {
             if (result.size >= 180 || (text.isBlank() && type != ReadmePart.Type.RULE)) return
             result.add(ReadmePart(type, text.take(8000), depth))
         }
+        fun addInline(type: ReadmePart.Type, node: Node, prefix: String = "", depth: Int = 0) {
+            val part = inline(node, prefix, documentUrl)
+            if (result.size < 180 && part.text.isNotBlank()) result.add(part.copy(type = type, depth = depth))
+        }
         fun visit(node: Node, listPrefix: String = "", depth: Int = 0) {
             if (result.size >= 180) return
             when (node) {
-                is Heading -> add(ReadmePart.Type.HEADING, inline(node), node.level)
-                is Paragraph -> add(if (listPrefix.isNotBlank()) ReadmePart.Type.BULLET
-                    else ReadmePart.Type.PARAGRAPH, listPrefix + inline(node), depth)
+                is Heading -> addInline(ReadmePart.Type.HEADING, node, depth = node.level)
+                is Paragraph -> addInline(if (listPrefix.isNotBlank()) ReadmePart.Type.BULLET
+                    else ReadmePart.Type.PARAGRAPH, node, listPrefix, depth)
+                is TableBlock -> {
+                    val rows = mutableListOf<List<ReadmePart>>()
+                    var section = node.firstChild
+                    while (section != null && rows.size < 40) {
+                        var row = section.firstChild
+                        while (row is TableRow && rows.size < 40) {
+                            val cells = mutableListOf<ReadmePart>()
+                            var cell = row.firstChild
+                            while (cell != null && cells.size < 8) {
+                                cells.add(inline(cell, "", documentUrl))
+                                cell = cell.next
+                            }
+                            if (cells.isNotEmpty()) rows.add(cells)
+                            row = row.next
+                        }
+                        section = section.next
+                    }
+                    result.add(ReadmePart(ReadmePart.Type.TABLE, rows = rows))
+                }
                 is HtmlBlock -> htmlParts(node.literal, ::add)
                 is FencedCodeBlock -> add(ReadmePart.Type.CODE, node.literal.trimEnd())
                 is IndentedCodeBlock -> add(ReadmePart.Type.CODE, node.literal.trimEnd())
                 is BlockQuote -> {
                     var child = node.firstChild
                     while (child != null) {
-                        if (child is Paragraph) add(ReadmePart.Type.QUOTE, inline(child))
+                        if (child is Paragraph) addInline(ReadmePart.Type.QUOTE, child)
                         else visit(child, "", depth)
                         child = child.next
                     }

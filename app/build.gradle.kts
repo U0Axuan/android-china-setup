@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.u0axuan.androidchinasetup"
         minSdk = 30
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.8.6"
+        versionCode = 19
+        versionName = "0.8.7"
     }
     // Optional stable release signing. Credentials and keystore are CI secrets,
     // never checked into the public repository.
@@ -50,6 +50,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.commonmark:commonmark:0.32.0")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:0.32.0")
     implementation("org.jsoup:jsoup:1.24.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260719")

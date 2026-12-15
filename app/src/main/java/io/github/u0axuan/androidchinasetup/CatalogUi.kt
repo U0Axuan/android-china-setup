@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.selected
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import coil.compose.AsyncImage
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalConfiguration
@@ -68,13 +75,17 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogHome(
-    apps: List<CatalogApp>, busy: Boolean,
+    apps: List<CatalogApp>, updatableApps: List<CatalogApp>, busy: Boolean,
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
     refreshing: Boolean, onRefresh: () -> Unit,
     announcement: Announcement?, onHideAnnouncement: () -> Unit,
     onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
-    val groups = remember(apps) { Catalog.grouped(apps) }
+    val groups = remember(apps, updatableApps) {
+        val updatableIds = updatableApps.mapTo(hashSetOf()) { it.catalogId }
+        val regular = Catalog.grouped(apps.filterNot { it.catalogId in updatableIds })
+        if (updatableApps.isEmpty()) regular else listOf("可更新应用" to updatableApps) + regular
+    }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh,
         modifier = Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
         LazyColumn(
@@ -109,7 +120,10 @@ fun CatalogHome(
                 item(key = "cat:$category", contentType = "category") {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(ui(category), style = MaterialTheme.typography.titleMedium,
+                        Text(ui(category), modifier = Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (category == "可更新应用") MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(8.dp))
                         Text(entries.size.toString(),
@@ -163,7 +177,8 @@ private fun CatalogRow(
                         fontWeight = FontWeight.SemiBold, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
                     ProjectMetadata(versions, upstream?.stars, app.canDownload)
-                    Text(app.summary, style = MaterialTheme.typography.bodySmall,
+                    val summary = remember(app.summary) { ReadmeDocument.plainText(app.summary) }
+                    Text(summary, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (app.notice.isNotBlank()) {
@@ -319,9 +334,12 @@ fun CatalogDetail(
         }
     }
     val markdown = if (body.isNotBlank()) body else if (path == current?.original) upstream?.readme.orEmpty() else ""
-    val parts = remember(markdown) { ReadmeDocument.parse(markdown) }
     val fullUrl = if (path == null || current == null) app.readmeUrl else
         "https://github.com/$repo/blob/${Uri.encode(current.ref, "/")}/${Uri.encode(path, "/")}"
+    val documentUrl = fullUrl.takeIf { path != null && current != null }
+    val parts = remember(markdown, documentUrl) { ReadmeDocument.parse(markdown, documentUrl) }
+    val summaryParts = remember(app.summary, documentUrl) { ReadmeDocument.parse(app.summary, documentUrl) }
+    val snapshotParts = remember(app.readmeSnapshot, documentUrl) { ReadmeDocument.parse(app.readmeSnapshot, documentUrl) }
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -336,7 +354,9 @@ fun CatalogDetail(
                         color = MaterialTheme.colorScheme.primary)
                     Text(app.name, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold)
-                    Text(app.summary, style = MaterialTheme.typography.bodyLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        summaryParts.forEach { ReadmePartItem(it) }
+                    }
                     ProjectMetadata(versions, upstream?.stars, app.canDownload)
                     if (app.notice.isNotBlank()) {
                         Text(app.notice, style = MaterialTheme.typography.bodyMedium,
@@ -387,9 +407,9 @@ fun CatalogDetail(
                 item(key = "offline-readme") {
                     Surface(shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        SelectionContainer {
-                            Text(app.readmeSnapshot, Modifier.fillMaxWidth().padding(16.dp),
-                                style = MaterialTheme.typography.bodyMedium)
+                        Column(Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            snapshotParts.forEach { ReadmePartItem(it) }
                         }
                     }
                 }
@@ -435,11 +455,32 @@ private fun ReadmeLanguagePicker(index: ReadmeIndex, active: String, choose: (St
 }
 
 @Composable
+private fun ReadmePart.annotatedText(): AnnotatedString {
+    val colors = MaterialTheme.colorScheme
+    return remember(this, colors.primary, colors.surfaceContainerHigh) {
+        AnnotatedString.Builder(text).apply {
+            spans.forEach { span ->
+                when (span.kind) {
+                    MarkdownSpan.Kind.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), span.start, span.end)
+                    MarkdownSpan.Kind.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), span.start, span.end)
+                    MarkdownSpan.Kind.CODE -> addStyle(SpanStyle(fontFamily = FontFamily.Monospace,
+                        background = colors.surfaceContainerHigh), span.start, span.end)
+                    MarkdownSpan.Kind.LINK -> span.url?.let { url ->
+                        addLink(LinkAnnotation.Url(url, TextLinkStyles(style = SpanStyle(
+                            color = colors.primary, textDecoration = TextDecoration.Underline))), span.start, span.end)
+                    }
+                }
+            }
+        }.toAnnotatedString()
+    }
+}
+
+@Composable
 private fun ReadmePartItem(part: ReadmePart) {
     when (part.type) {
         ReadmePart.Type.HEADING -> {
             val typography = MaterialTheme.typography
-            Text(part.text,
+            Text(part.annotatedText(),
                 modifier = Modifier.semantics { heading() },
                 style = when (part.depth) {
                     1 -> typography.titleLarge
@@ -453,7 +494,7 @@ private fun ReadmePartItem(part: ReadmePart) {
             Surface(shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 SelectionContainer {
-                    Text(part.text,
+                    Text(part.annotatedText(),
                         modifier = Modifier.fillMaxWidth()
                             .horizontalScroll(rememberScrollState()).padding(12.dp),
                         style = MaterialTheme.typography.bodySmall,
@@ -465,20 +506,37 @@ private fun ReadmePartItem(part: ReadmePart) {
             Surface(shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 SelectionContainer {
-                    Text(part.text, Modifier.fillMaxWidth().padding(12.dp),
+                    Text(part.annotatedText(), Modifier.fillMaxWidth().padding(12.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
+        ReadmePart.Type.TABLE -> {
+            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                part.rows.forEachIndexed { index, cells ->
+                    Row(Modifier.background(if (index == 0) MaterialTheme.colorScheme.surfaceContainerHigh
+                        else MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        cells.forEach { cell ->
+                            SelectionContainer {
+                                Text(cell.annotatedText(), Modifier.width(156.dp).padding(10.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
         ReadmePart.Type.RULE -> HorizontalDivider()
         ReadmePart.Type.BULLET -> SelectionContainer {
-            Text(part.text,
+            Text(part.annotatedText(),
                 Modifier.fillMaxWidth().padding(start = ((part.depth - 1).coerceIn(0, 3) * 12).dp),
                 style = MaterialTheme.typography.bodyMedium)
         }
         ReadmePart.Type.PARAGRAPH -> SelectionContainer {
-            Text(part.text, style = MaterialTheme.typography.bodyMedium,
+            Text(part.annotatedText(), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface)
         }
     }

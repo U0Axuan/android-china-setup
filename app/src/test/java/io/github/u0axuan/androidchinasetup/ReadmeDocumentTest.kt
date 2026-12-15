@@ -80,4 +80,28 @@ class ReadmeDocumentTest {
         assertFalse(Catalog.validLogoPath("docs/images/brand.svg"))
         assertFalse(Catalog.validLogoPath("docs/../screenshots/test.png"))
     }
+
+    @Test fun formattedInlineTextAndSafeLinksSurviveParsing() {
+        val part = ReadmeDocument.parse(
+            "1. **Bold** *italic* `code` [Guide](guide.md) [Blocked](javascript:alert(1))",
+            "https://github.com/owner/app/blob/main/docs/README.md"
+        ).single()
+        assertEquals("1. Bold italic code Guide Blocked", part.text)
+        assertEquals("Bold", part.spans.single { it.kind == MarkdownSpan.Kind.BOLD }.let {
+            part.text.substring(it.start, it.end)
+        })
+        assertTrue(part.spans.any { it.kind == MarkdownSpan.Kind.ITALIC })
+        assertTrue(part.spans.any { it.kind == MarkdownSpan.Kind.CODE })
+        assertEquals("https://github.com/owner/app/blob/main/docs/guide.md",
+            part.spans.single { it.kind == MarkdownSpan.Kind.LINK }.url)
+        assertEquals(null, ReadmeDocument.resolveLink("//example.com/doc", "https://example.org/"))
+        assertEquals(null, ReadmeDocument.resolveLink("https://name@example.com/doc", null))
+    }
+
+    @Test fun markdownTablesAndPlainSummariesRenderWithoutMarkup() {
+        val table = ReadmeDocument.parse("| Item | State |\n| --- | --- |\n| APK | **Ready** |").single()
+        assertEquals(ReadmePart.Type.TABLE, table.type)
+        assertEquals(listOf("APK", "Ready"), table.rows[1].map { it.text })
+        assertEquals("A clean summary", ReadmeDocument.plainText("A **clean** summary"))
+    }
 }
