@@ -1,9 +1,14 @@
 {
-  "id": "v0.8.5",
+  "id": "v0.8.6",
   "active": true,
-  "zh": "v0.8.5 已发布：知乎++ Lite 与完整版分开上架。",
-  "en": "v0.8.5 lists Zhihu++ Lite and Full separately.",
+  "zh": "v0.8.6 修正知乎++ Lite 发行来源，识别原仓库安装的 Lite。",
+  "en": "v0.8.6 corrects the upstream source and detection of Zhihu++ Lite.",
   "history": [
+    {
+      "id": "v0.8.5",
+      "zh": "v0.8.5 已发布：知乎++ Lite 与完整版分开上架。",
+      "en": "v0.8.5 lists Zhihu++ Lite and Full separately."
+    },
     {
       "id": "v0.8.4",
       "zh": "v0.8.4 已发布：新增 MaaMeow，下载支持暂停和取消。",

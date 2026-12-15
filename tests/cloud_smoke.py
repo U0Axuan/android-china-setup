@@ -20,12 +20,12 @@ checks = []
 # A fresh install can display the bundled catalog before the online refresh.
 # Both counts come from reviewed files, not a hardcoded historical app total.
 CATALOG_COUNTS = {
-    len(json.loads(Path(path).read_text(encoding="utf-8")))
+    sum(not app.get("delistedReason") for app in json.loads(Path(path).read_text(encoding="utf-8")))
     for path in ("app/src/main/assets/apps.json", "catalog/apps.json")
 }
 deployed = Path("tests/deployed-apps.json")
 if deployed.exists():
-    CATALOG_COUNTS.add(len(json.loads(deployed.read_text())))
+    CATALOG_COUNTS.add(sum(not app.get("delistedReason") for app in json.loads(deployed.read_text())))
 
 def catalog_count_visible(root, template):
     return any(matches(root, template.format(count=count)) for count in CATALOG_COUNTS)

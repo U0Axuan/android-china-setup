@@ -37,13 +37,27 @@
     "category": "日常与效率",
     "summary": "轻量版，包含日常阅读与搜索功能，未内置完整版的端侧内容过滤模型。",
     "readmeSnapshot": "轻量版，包含日常阅读与搜索功能，未内置完整版的端侧内容过滤模型。",
+    "homepage": "https://github.com/zly2006/zhihu-plus-plus",
+    "readmeUrl": "https://github.com/zly2006/zhihu-plus-plus#readme",
+    "repository": "zly2006/zhihu-plus-plus",
+    "packageName": "com.github.zly2006.zhplus.lite",
+    "edition": "lite",
+    "apkAssetName": "zhihu++-lite.apk",
+    "releaseVersion": "0.32.1"
+  },
+  {
+    "name": "知乎++ Lite（误收录来源）",
+    "category": "日常与效率",
+    "summary": "轻量版，包含日常阅读与搜索功能，未内置完整版的端侧内容过滤模型。",
+    "readmeSnapshot": "轻量版，包含日常阅读与搜索功能，未内置完整版的端侧内容过滤模型。",
     "homepage": "https://github.com/zhihu-plus/android",
     "readmeUrl": "https://github.com/zhihu-plus/android#readme",
     "repository": "zhihu-plus/android",
     "packageName": "com.github.zhihuplus.lite",
     "edition": "lite",
     "apkAssetName": "zhihu++-lite.apk",
-    "releaseVersion": "0.32.3"
+    "releaseVersion": "0.32.3",
+    "delistedReason": "目录来源勘误，已替换为 zly2006/zhihu-plus-plus 的 Lite 官方发行。"
   },
   {
     "name": "知乎++ 完整版",
@@ -56,7 +70,8 @@
     "packageName": "com.github.zhihuplus",
     "edition": "full",
     "apkAssetName": "zhihu++-full.apk",
-    "releaseVersion": "0.32.2"
+    "releaseVersion": "0.32.2",
+    "delistedReason": "目录维护决定：仅下架知乎++完整版，保留 Lite 版。"
   },
   {
     "name": "X手势（XGesture）",
