@@ -55,6 +55,11 @@ object CatalogRepository {
                 cachedRows.getJSONObject(it).has("edition")
             }
             if (bundled.any { it.edition.isNotEmpty() } && !containsEditionSchema) return bundled
+            // Migrate databases from versions that listed the incorrect Zhihu++ Lite source.
+            if (cached.any { it.repository.equals("zhihu-plus/android", ignoreCase = true) &&
+                    it.edition == "lite" } && bundled.any { it.packageName == "com.github.zly2006.zhplus.lite" }) {
+                return bundled
+            }
             // Pre-0.8 snapshots lack package identities and the two bundled additions.
             if (cached.none { it.packageName.isNotBlank() } && bundled.any { it.packageName.isNotBlank() })
                 bundled else cached

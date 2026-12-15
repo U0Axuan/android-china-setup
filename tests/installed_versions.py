@@ -1,6 +1,7 @@
 """Install two inert fixtures to exercise Android package visibility and update labels offline."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -17,13 +18,25 @@ sdk = Path(os.environ["ANDROID_HOME"])
 build = sdk / "build-tools/35.0.0"
 version = next(x["releaseVersion"].lstrip("v") for x in json.loads(Path("app/src/main/assets/apps.json").read_text()) if x.get("packageName") == pkg)
 
-def inspect(expected):
+def inspect(expected, project=None):
     run("adb", "shell", "am", "start", "-W", "-n", app + "/.MainActivity")
     for _ in range(12):
         run("adb", "shell", "uiautomator", "dump", "/sdcard/version-test.xml")
         tree = ET.fromstring(run("adb", "shell", "cat", "/sdcard/version-test.xml"))
         labels = [n.get("text", "") for n in tree.iter("node")]
-        if expected in labels and any("本机 " in label for label in labels):
+        if project:
+            rows = []
+            for node in tree.iter("node"):
+                bounds = [int(n) for n in re.findall(r"\d+", node.get("bounds", ""))]
+                texts = [child.get("text", "") for child in node.iter("node")]
+                if len(bounds) == 4 and bounds[3] - bounds[1] < 500 and project in texts:
+                    rows.append(texts)
+            eligible = any(expected in texts and any("本机 " in text for text in texts) for texts in rows)
+            if not eligible:
+                run("adb", "shell", "input", "swipe", "520", "1450", "520", "1130", "500")
+        else:
+            eligible = expected in labels and any("本机 " in label for label in labels)
+        if eligible:
             print("PASS: installed version action", expected)
             return
         time.sleep(0.5)
@@ -51,12 +64,18 @@ with tempfile.TemporaryDirectory() as tmp:
     run("adb", "shell", "pm", "clear", app)
     run("adb", "shell", "svc", "wifi", "disable")
     run("adb", "shell", "svc", "data", "disable")
+    lite = "com.github.zly2006.zhplus.lite"
     try:
         for code, name, label in [(1, "0.0.1", "更新"), (2, version, "已是最新版")]:
             run("adb", "shell", "input", "keyevent", "KEYCODE_HOME")
             install_fixture(tmp, test_key, pkg, code, name)
             inspect(label)
+        run("adb", "uninstall", pkg)
+        run("adb", "shell", "input", "keyevent", "KEYCODE_HOME")
+        install_fixture(tmp, test_key, lite, 3, "0.32.1")
+        inspect("已是最新版", "知乎++ Lite")
     finally:
+        subprocess.run(["adb", "uninstall", lite], check=False)
         subprocess.run(["adb", "uninstall", pkg], check=False)
         run("adb", "shell", "svc", "wifi", "enable")
         run("adb", "shell", "svc", "data", "enable")

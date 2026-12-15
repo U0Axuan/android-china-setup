@@ -107,10 +107,10 @@ try:
         adb("shell","am","start","-n",PACKAGE+"/.MainActivity",check=False)
     check("Non-debuggable signed app launches",root is not None and
           bool(elements(root,"精选 Android 开源应用")))
-    counts = {len(json.loads(Path(p).read_text())) for p in ("catalog/apps.json", "app/src/main/assets/apps.json")}
+    counts = {sum(not app.get("delistedReason") for app in json.loads(Path(p).read_text())) for p in ("catalog/apps.json", "app/src/main/assets/apps.json")}
     deployed = Path("tests/deployed-apps.json")
     if deployed.exists():
-        counts.add(len(json.loads(deployed.read_text())))
+        counts.add(sum(not app.get("delistedReason") for app in json.loads(deployed.read_text())))
     check("Catalog count shown", any(elements(root, f"{n} 个项目") for n in counts))
     check("Settings accessible from top right",bool(elements(root,"设置")))
     check("No old bottom navigation",not elements(root,"测速") and
