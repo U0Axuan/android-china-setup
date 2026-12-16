@@ -181,7 +181,14 @@ try:
     settings_button = matches(header, "设置", True)[0]
     assert_check("Bulk update is left of settings", bounds(update_button)[2] <= bounds(settings_button)[2])
     assert_check("Home Star row removed", not matches(header, "给项目点 Star"))
-    click("隐藏", True)
+    # A busy software-rendered emulator can drop an input event. Retry only
+    # while the same visible announcement still offers its Hide action.
+    for attempt in range(4):
+        hidden = dump(f"hidden_announcement_{attempt}")
+        hide = matches(hidden, "隐藏", True)
+        if not hide:
+            break
+        tap(hide[0])
     assert_check("Announcement hidden for this session", not matches(dump("hidden_announcement"), "隐藏", True))
     click("设置", True)
     click("English", True)

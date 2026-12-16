@@ -116,8 +116,18 @@ try:
 
     adb("emu", "network", "speed", "2200:2200")
     # Tap without waiting so a fast asset cannot finish before establishing the baseline.
-    x1, y1, x2, y2 = bounds(button)
-    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+    for attempt in range(3):
+        x1, y1, x2, y2 = bounds(button)
+        adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+        started = wait_until(lambda: filesize(pending) or filesize(complete) or
+            ".DownloadService" in adb("shell", "dumpsys", "activity", "services", PACKAGE).stdout, 5)
+        if started:
+            break
+        visible = [node for node in dump(f"download-tap-{attempt}").iter("node")
+                   if node.get("text") == "下载官方 APK" and node.get("enabled") == "true"]
+        if not visible:
+            break
+        button = visible[0]
     initial = wait_until(lambda: filesize(pending), 60)
     check("Transfer started before leaving the foreground", initial and not filesize(complete), str(initial))
     pid = adb("shell", "pidof", PACKAGE).stdout.strip().split()[0]
