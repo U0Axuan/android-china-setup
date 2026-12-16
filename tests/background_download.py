@@ -80,12 +80,6 @@ try:
     sdk = int(adb("shell", "getprop", "ro.build.version.sdk").stdout.strip())
     check("Expected Android API", sdk == int(os.environ["EXPECTED_API"]), str(sdk))
     mode = os.environ["BACKGROUND_CASE"]
-    root_kill = sdk == 30 and mode == "process-kill"
-    if root_kill:
-        adb("root")
-        adb("wait-for-device")
-        uid = adb("shell", "id", "-u").stdout.strip()
-        check("Android 11 test emulator allows a root process signal", uid == "0", uid)
     check("Debug APK installed", "Success" in adb("install", "-r", APK, timeout=150).stdout)
     if sdk >= 33:
         adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
@@ -144,10 +138,11 @@ try:
         check("ACS is in the background", bool(resumed) and not any(PACKAGE in l for l in resumed), str(resumed)[:600])
 
     if mode == "process-kill":
-        signal = ("kill", "-9", pid)
-        sender = signal if root_kill else ("run-as", PACKAGE, *signal)
-        stopped = adb("shell", *sender, check=False)
-        check("Terminate app process with SIGKILL", stopped.returncode == 0, stopped.stderr.strip())
+        # The API 30 production image denies run-as SELinux process signals.
+        # Use Activity Manager's debug crash command on that emulator.
+        command = ("am", "crash", "--user", "0", pid) if sdk == 30 else ("run-as", PACKAGE, "kill", "-9", pid)
+        stopped = adb("shell", *command, check=False)
+        check("Request abrupt app process termination", stopped.returncode == 0, stopped.stderr.strip())
         check("Original process terminated", wait_until(lambda: pid not in adb(
             "shell", "pidof", PACKAGE, check=False).stdout.split(), 10))
         snapshot = filesize(pending)
