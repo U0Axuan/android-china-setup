@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -202,7 +203,10 @@ try:
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     if mode == "screen-off":
         adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
-        check("Screen actually switched off", "mWakefulness=Asleep" in adb("shell", "dumpsys", "power").stdout)
+        def screen_off():
+            power = adb("shell", "dumpsys", "power").stdout
+            return any(pattern in power for pattern in ("Display Power: state=OFF", "mWakefulness=Asleep", "mWakefulness=Dozing"))
+        check("Screen actually switched off", wait_until(screen_off, 8))
     else:
         current = adb("shell", "dumpsys", "activity", "activities").stdout
         resumed = [line for line in current.splitlines() if "ResumedActivity" in line]
