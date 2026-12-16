@@ -156,12 +156,7 @@ internal class DownloadService : Service() {
                 controlIntent(request, ACTION_PAUSE, 1))
             builder.addAction(0, label("取消", "Cancel"), controlIntent(request, ACTION_CANCEL, 2))
         }
-        return builder.build().apply {
-            if (!cancelling) {
-                DownloadIsland.attach(this@DownloadService, this, request.title, status,
-                    percent.takeIf { it in 0..99 })
-            }
-        }
+        return builder.build()
     }
 
     private fun controlIntent(request: DownloadRequest, action: String, code: Int): PendingIntent =
