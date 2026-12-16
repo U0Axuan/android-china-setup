@@ -8,6 +8,8 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -189,12 +191,20 @@ class ApkDownloader(private val context: Context) {
                 orderByConnectivity(candidates, options).also { saveSourceOrder(it, candidates, options) }
             }
         } else candidates
+        val partial = DownloadJournal(context).partial
+        val saved = PartialResponse.read(File(partial.parentFile, "pending.response"))
+        val ordered = sources.sortedByDescending { partial.length() > 0 && saved?.matches(asset, it.url) == true }
         var lastError: Exception? = null
-        for ((index, source) in sources.withIndex()) {
+        for ((index, source) in ordered.withIndex()) {
             checkpoint()
-            sourceStatus("正在尝试：${source.label}（${index + 1}/${sources.size}）")
+            sourceStatus("正在尝试：${source.label}（${index + 1}/${ordered.size}）")
             try {
-                return downloadSingle(asset, source.url, options, progress, checkpoint)
+                return try {
+                    downloadSingle(asset, source.url, options, progress, checkpoint)
+                } catch (_: IOException) {
+                    checkpoint()
+                    downloadSingle(asset, source.url, options, progress, checkpoint)
+                }
             } catch (e: Exception) {
                 checkpoint()
                 lastError = e
@@ -293,52 +303,105 @@ class ApkDownloader(private val context: Context) {
 
     private fun downloadSingle(asset: ReleaseAsset, sourceUrl: String,
         options: NetworkOptions, progress: (Int) -> Unit, checkpoint: () -> Unit): File {
-        val folder = File(context.cacheDir, "apk_downloads").apply { mkdirs() }
-        val target = File(folder, "pending.apk")
-        val connection = connection(sourceUrl, options)
+        val journal = DownloadJournal(context)
+        val target = journal.partial
+        val folder = requireNotNull(target.parentFile).apply { mkdirs() }
+        val responseFile = File(folder, "pending.response")
+        val saved = PartialResponse.read(responseFile)
+        val offset = target.length().takeIf { length ->
+            length in 1 until MAX_APK_BYTES && saved?.matches(asset, sourceUrl) == true
+        } ?: 0L
+
+        fun connect(start: Long) = connection(sourceUrl, options).apply {
+            setRequestProperty("Accept-Encoding", "identity")
+            if (start > 0) {
+                setRequestProperty("Range", "bytes=$start-")
+                saved?.etag?.let { setRequestProperty("If-Range", it) }
+            }
+        }
+
+        var connection = connect(offset)
         try {
-            target.delete()
-            require(connection.responseCode == 200) { "下载失败：HTTP " + connection.responseCode }
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: asset.size.takeIf { it > 0 } ?: -1L
-            require(total <= 1024L * 1024 * 1024 || total == -1L) { "文件超过 1GB 限制" }
+            var code = connection.responseCode
+            val range = if (offset > 0 && code == 206) {
+                PartialResponse.acceptRange(connection.getHeaderField("Content-Range"),
+                    connection.getHeaderField("ETag"), saved?.etag, offset, asset.size)
+            } else null
+            if (offset > 0 && (code == 416 || (code == 206 && range == null))) {
+                connection.disconnect()
+                connection = connect(0)
+                code = connection.responseCode
+            }
+            require(code == 200 || range != null) { "下载失败：HTTP $code" }
+            val append = range != null
+            if (append) android.util.Log.i("AcsDownload", "Resuming from byte $offset")
+            val start = if (append) offset else 0L
+            val total = range ?: connection.contentLengthLong.takeIf { it > 0 } ?: asset.size
+            require(total <= MAX_APK_BYTES) { "文件超过 1GB 限制" }
+            require(asset.size <= 0 || total == asset.size) { "安装包大小与官方发布信息不符" }
             if (total > 0) {
                 val freeBytes = android.os.StatFs(folder.absolutePath).availableBytes
-                require(freeBytes > total + 32L * 1024 * 1024) {
+                require(freeBytes > total - start + 32L * 1024 * 1024) {
                     "手机存储空间不足，下载需要额外预留至少 32MB"
                 }
             }
-            val md = MessageDigest.getInstance("SHA-256")
-            var count = 0L
-            connection.inputStream.use { stream ->
-                target.outputStream().use { output ->
-                    val buffer = ByteArray(32 * 1024)
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(32 * 1024)
+            if (append) {
+                target.inputStream().use { input ->
                     while (true) {
                         checkpoint()
-                        val n = stream.read(buffer)
-                        checkpoint()
-                        if (n < 0) break
-                        count += n
-                        require(count <= 1024L * 1024 * 1024) { "超出文件大小限制" }
-                        output.write(buffer, 0, n)
-                        md.update(buffer, 0, n)
-                        if (total > 0) progress((count * 100 / total).toInt().coerceIn(0, 100))
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        digest.update(buffer, 0, read)
                     }
                 }
             }
-            require(count > 0) { "下载文件为空" }
-            require(total == -1L || count == total) { "下载内容不完整" }
-            val actual = md.digest().joinToString("") { "%02x".format(it) }
+            var count = start
+            fun reportProgress() {
+                if (total > 0) progress((count * 100 / total).toInt().coerceIn(0, 99))
+            }
+            FileOutputStream(target, append).use { output ->
+                if (!append) {
+                    PartialResponse(asset.url, asset.sha256, sourceUrl,
+                        PartialResponse.strongTag(connection.getHeaderField("ETag"))).write(responseFile)
+                }
+                reportProgress()
+                connection.inputStream.use { stream ->
+                    while (true) {
+                        checkpoint()
+                        val read = stream.read(buffer)
+                        checkpoint()
+                        if (read < 0) break
+                        count += read
+                        if (count > MAX_APK_BYTES || (total > 0 && count > total)) {
+                            error("超出文件大小限制")
+                        }
+                        output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
+                        reportProgress()
+                    }
+                }
+            }
+            if (count == 0L || (total > 0 && count != total)) throw IOException("下载内容不完整")
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
             asset.sha256?.let { require(actual.equals(it, true)) { "SHA-256 校验失败" } }
-            // Android Package Installer validates package structure and signing.
             require(context.packageManager.getPackageArchiveInfo(target.absolutePath, 0) != null) {
                 "下载内容不是有效的 APK"
             }
             progress(100)
             return target
-        } catch (t: Throwable) {
-            target.delete()
-            throw t
-        } finally { connection.disconnect() }
+        } catch (e: Exception) {
+            // Network failures can reuse the partial file. Validation failures cannot.
+            if (e !is IOException && e !is java.util.concurrent.CancellationException) journal.discardPartial()
+            throw e
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private companion object {
+        const val MAX_APK_BYTES = 1024L * 1024 * 1024
     }
 
     fun requestInstall(file: File) {
