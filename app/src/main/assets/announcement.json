@@ -1,8 +1,8 @@
 {
   "id": "v0.8.8",
   "active": true,
-  "zh": "v0.8.8 支持后台下载断点续传，并接入小米超级岛下载进度。",
-  "en": "v0.8.8 resumes interrupted downloads and adds Xiaomi HyperIsland download progress.",
+  "zh": "v0.8.8 支持后台下载断点续传，下载通知支持暂停、继续和取消。",
+  "en": "v0.8.8 resumes interrupted downloads and offers pause, resume, and cancel in the download notification.",
   "history": [
     {
       "id": "v0.8.7",

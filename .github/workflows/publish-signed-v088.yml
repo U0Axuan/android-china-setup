@@ -2,10 +2,6 @@ name: Publish Signed Android v0.8.8
 # One-time gated release of v0.8.8 after actual emulator UI interaction checks.
 # Uses existing fixed signing secrets and refuses a different certificate.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/publish-signed-v088.yml'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      XIAOMI_ISLAND_APP_ID: ${{ vars.XIAOMI_ISLAND_APP_ID }}
       KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
       ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
       ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}

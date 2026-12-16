@@ -163,9 +163,24 @@ try:
         progressed = wait_until(lambda: filesize(complete) or
             (filesize(pending) if filesize(pending) > initial else None), 25)
         check("Bytes progressed without bringing ACS to foreground", progressed, str(progressed))
-        notifications = adb("shell", "dumpsys", "notification", "--noredact").stdout
-        (RESULTS / "notifications.txt").write_text(notifications)
-        check("Progress notification includes Xiaomi focus payload", "miui.focus.param" in notifications)
+        def download_notification():
+            notifications = adb("shell", "dumpsys", "notification", "--noredact").stdout
+            (RESULTS / "notifications.txt").write_text(notifications)
+            for record in notifications.split("NotificationRecord(")[1:]:
+                header = record.splitlines()[0]
+                if f"pkg={PACKAGE} " in header and " id=41 " in header:
+                    if "android.progressIndeterminate=Boolean (false)" in record:
+                        return record
+            return None
+
+        record = wait_until(download_notification, 5)
+        check("Download notification exposes determinate Android progress", record)
+        check("Download progress is measured out of 100",
+              "android.progressMax=Integer (100)" in record)
+        check("Download progress is within the transfer range",
+              re.search(r"android\.progress=Integer \(\d{1,2}\)", record))
+        check("Download notification offers pause and cancel", '"暂停"' in record and '"取消"' in record)
+        check("Download notification has no vendor-specific extras", "miui.focus." not in record)
         adb("emu", "network", "speed", "full")
         size = wait_until(lambda: filesize(complete), 60)
         check("Verified APK committed while ACS stayed in the background", size, str(size))
