@@ -1,6 +1,7 @@
 package io.github.u0axuan.androidchinasetup
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -23,8 +24,23 @@ internal class DownloadJournal(context: Context) {
     val partial = File(context.cacheDir, "apk_downloads/pending.apk")
     val paused get() = prefs.getBoolean("paused", false)
 
-    fun begin(request: DownloadRequest): Boolean {
-        val entry = JSONObject()
+    fun begin(requests: List<DownloadRequest>): Boolean =
+        saveQueue(JSONArray().apply { requests.forEach { put(encode(it)) } })
+
+    fun advance(): Boolean {
+        val queue = queue() ?: return false
+        queue.remove(0)
+        return if (queue.length() == 0) clearRequest() else saveQueue(queue)
+    }
+
+    private fun saveQueue(queue: JSONArray): Boolean =
+        prefs.edit().clear().putString("queue", queue.toString()).commit()
+
+    private fun queue(): JSONArray? = prefs.getString("queue", null)?.let {
+        runCatching { JSONArray(it) }.getOrNull()
+    }
+
+    private fun encode(request: DownloadRequest): JSONObject = JSONObject()
             .put("id", request.id)
             .put("repository", request.repository)
             .put("catalogId", request.catalogId)
@@ -40,10 +56,13 @@ internal class DownloadJournal(context: Context) {
             .put("expectedPackage", request.expectedPackage)
             .put("preview", request.preview)
             .put("verifiedTag", request.verifiedTag)
-        return prefs.edit().clear().putString("request", entry.toString()).commit()
+
+    fun request(): DownloadRequest? {
+        val entry = queue()?.optJSONObject(0) ?: return null
+        return runCatching { entry.decodeRequest() }.getOrNull()
     }
 
-    fun request(): DownloadRequest? = read("request") {
+    private fun JSONObject.decodeRequest() =
         DownloadRequest(
             getString("repository"), getString("catalogId"), getString("title"),
             getString("preferred"), getBoolean("updating"),
@@ -52,7 +71,6 @@ internal class DownloadJournal(context: Context) {
             SourceSelection(getString("sourceId"), DownloadSources.fromJson(getString("mirrors"))),
             getString("expectedPackage"), getBoolean("preview"), getString("verifiedTag"), getString("id")
         )
-    }
 
     fun asset(): ReleaseAsset? = read("asset") {
         ReleaseAsset(getString("url"), getString("name"), optString("sha256").ifBlank { null }, getLong("size"))

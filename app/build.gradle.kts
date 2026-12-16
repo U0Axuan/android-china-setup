@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val xiaomiIslandAppId = providers.gradleProperty("xiaomiIslandAppId")
+    .orElse(providers.environmentVariable("XIAOMI_ISLAND_APP_ID")).orElse("")
+
 android {
     namespace = "io.github.u0axuan.androidchinasetup"
     compileSdk = 35
@@ -13,6 +16,8 @@ android {
         targetSdk = 35
         versionCode = 19
         versionName = "0.8.7"
+        resValue("string", "xiaomi_island_app_id", xiaomiIslandAppId.get())
+        manifestPlaceholders["xiaomiIslandDebug"] = "false"
     }
     // Optional stable release signing. Credentials and keystore are CI secrets,
     // never checked into the public repository.
@@ -28,6 +33,9 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            manifestPlaceholders["xiaomiIslandDebug"] = "true"
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (!System.getenv("ANDROID_SIGNING_STORE_FILE").isNullOrBlank()) {

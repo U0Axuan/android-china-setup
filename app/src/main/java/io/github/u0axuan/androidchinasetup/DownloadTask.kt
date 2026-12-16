@@ -38,8 +38,6 @@ internal object DownloadTask {
         owner.updateProgress(downloadPercent, paused)
     }
 
-    fun clearCancellation() { if (!downloadBusy) cancelled = false }
-
     fun cancel() {
         val owner = service ?: return
         if (cancelled || interrupted) return
@@ -82,15 +80,16 @@ internal object DownloadTask {
         }
     }
 
-    fun start(context: Context, request: DownloadRequest) {
-        if (downloadBusy) return
+    fun start(context: Context, requests: List<DownloadRequest>) {
+        if (downloadBusy || requests.isEmpty()) return
+        val request = requests.first()
         val journal = DownloadJournal(context)
         if (journal.request() != null) {
             resume(context)
             return
         }
         journal.discardPartial()
-        if (!journal.begin(request)) {
+        if (!journal.begin(requests)) {
             messages[request.catalogId] = "下载失败：无法保存下载任务"
             return
         }
@@ -214,10 +213,10 @@ internal object DownloadTask {
 
     private fun finish(owner: DownloadService, request: DownloadRequest, journal: DownloadJournal, error: String? = null) {
         val success = !cancelled && !interrupted && error == null
-        if (!interrupted) {
-            journal.clearRequest()
+        val next = if (!interrupted) {
             journal.discardPartial()
-        }
+            if (!cancelled && journal.advance()) journal.request() else null
+        } else null
         downloadText = when {
             cancelled -> "下载已取消"
             interrupted -> "后台下载已中断，重新打开应用可继续"
@@ -228,7 +227,7 @@ internal object DownloadTask {
         control = null
         service = null
         paused = false
-        downloadBusy = false
-        owner.finishDownload(success, error != null && !cancelled && !interrupted)
+        if (next == null) downloadBusy = false
+        owner.finishDownload(success, error != null && !cancelled && !interrupted, next, journal)
     }
 }

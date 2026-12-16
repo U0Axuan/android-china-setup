@@ -195,13 +195,9 @@ class MainActivity : ComponentActivity() {
             if (sourceId == id) chooseSource(DownloadSources.AUTO)
         }
 
-        fun startDownload(app: CatalogApp?, updating: Boolean, preview: Boolean = false) {
-            if (downloadBusy) return
-            val repository = if (updating) SelfUpdater.REPOSITORY
-                             else app?.repository.orEmpty()
-            if (repository.isBlank()) return
-            if (updating) settingsOpen = true
-            DownloadTask.start(applicationContext, DownloadRequest(
+        fun downloadRequest(app: CatalogApp?, updating: Boolean, preview: Boolean = false): DownloadRequest {
+            val repository = if (updating) SelfUpdater.REPOSITORY else app?.repository.orEmpty()
+            return DownloadRequest(
                 repository = repository,
                 catalogId = app?.catalogId ?: repository,
                 title = app?.name ?: "Android China Setup",
@@ -212,13 +208,25 @@ class MainActivity : ComponentActivity() {
                 expectedPackage = app?.packageName.orEmpty(),
                 preview = preview,
                 verifiedTag = app?.releaseVersion.orEmpty().takeIf { app?.edition?.isNotBlank() == true }.orEmpty()
-            ))
+            )
+        }
+
+        fun startDownloads(requests: List<DownloadRequest>) {
+            DownloadTask.start(applicationContext, requests)
             if (downloadBusy && Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
                 !prefs.getBoolean("downloadNotificationAsked", false)) {
                 prefs.edit().putBoolean("downloadNotificationAsked", true).apply()
                 requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+        }
+
+        fun startDownload(app: CatalogApp?, updating: Boolean, preview: Boolean = false) {
+            if (downloadBusy) return
+            val request = downloadRequest(app, updating, preview)
+            if (request.repository.isBlank()) return
+            if (updating) settingsOpen = true
+            startDownloads(listOf(request))
         }
 
         val updatableApps = apps.filter { app ->
@@ -228,19 +236,6 @@ class MainActivity : ComponentActivity() {
                 AppVersions(local, latest, app.repository == "ppy/osu").canInstall
         }
         val updates = updatableApps.filterNot { it.catalogId in DownloadTask.pending }
-        var updateQueue by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-        LaunchedEffect(updateQueue, downloadBusy, apps) {
-            if (!downloadBusy && updateQueue.isNotEmpty()) {
-                val next = apps.firstOrNull { it.catalogId == updateQueue.first() }
-                updateQueue = ArrayList(updateQueue.drop(1))
-                if (DownloadTask.cancelled) {
-                    updateQueue = arrayListOf()
-                } else if (next != null && next.catalogId !in DownloadTask.pending) {
-                    startDownload(next, false)
-                }
-            }
-        }
-
         fun installDownloaded(repo: String) {
             val file = DownloadTask.pending[repo]?.file ?: return
             runCatching {
@@ -415,10 +410,10 @@ class MainActivity : ComponentActivity() {
                                 val updateLabel = ui("一键更新")
                                 IconButton(
                                     onClick = { confirmUpdates = true },
-                                    enabled = !downloadBusy && updateQueue.isEmpty() && updates.isNotEmpty()
+                                    enabled = !downloadBusy && updates.isNotEmpty()
                                 ) {
                                     BadgedBox(badge = {
-                                        val count = if (updateQueue.isNotEmpty()) updateQueue.size else updates.size
+                                        val count = updates.size
                                         if (count > 0) Badge { Text(count.toString()) }
                                     }) {
                                         Icon(Icons.Default.Refresh, contentDescription = updateLabel)
@@ -538,8 +533,7 @@ class MainActivity : ComponentActivity() {
                         TextButton(enabled = updates.isNotEmpty() && !downloadBusy, onClick = {
                             confirmUpdates = false
                             // A previous cancellation must not affect a newly confirmed batch.
-                            DownloadTask.clearCancellation()
-                            updateQueue = ArrayList(updates.map { it.catalogId })
+                            startDownloads(updates.map { downloadRequest(it, false) })
                         }) { Text(ui("开始下载")) }
                     },
                     dismissButton = {

@@ -1,7 +1,13 @@
 name: Background download regression
 on:
-  push:
-    branches: [fix/resumable-downloads]
+  pull_request:
+    paths:
+      - 'app/src/main/**/Download*.kt'
+      - 'app/src/main/**/ApkDownloader.kt'
+      - 'app/src/main/**/PartialResponse.kt'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'tests/background_download.py'
+      - '.github/workflows/background-download.yml'
   workflow_dispatch:
 
 permissions:

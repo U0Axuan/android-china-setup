@@ -35,7 +35,8 @@ internal class DownloadService : Service() {
         }
         val action = intent?.action
         if (action != null && intent?.getStringExtra("request") != request.id) {
-            if (active == null) stopSelf(startId)
+            if (active != null) return START_STICKY
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         if (active == null) {
@@ -69,10 +70,9 @@ internal class DownloadService : Service() {
         notifications.notify(DOWNLOAD_ID, progressNotification(percent, paused, cancelling))
     }
 
-    fun finishDownload(success: Boolean, failed: Boolean) {
+    fun finishDownload(success: Boolean, failed: Boolean, next: DownloadRequest? = null,
+                       journal: DownloadJournal? = null) {
         if (foreground) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            foreground = false
             val request = active
             if (request != null && (success || failed) && notifications.areNotificationsEnabled()) {
                 val message = if (success) label("下载完成，打开 ACS 安装", "Download complete. Open ACS to install.")
@@ -89,6 +89,16 @@ internal class DownloadService : Service() {
                         .build())
                 }
             }
+            if (next != null && journal != null) {
+                active = next
+                lastUpdate = 0L
+                lastStage = null
+                updateProgress(-1, false)
+                DownloadTask.run(this, next, journal)
+                return
+            }
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            foreground = false
         }
         setAwake(false)
         active = null
