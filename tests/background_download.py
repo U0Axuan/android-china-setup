@@ -79,12 +79,18 @@ def find(label, attempts=16, exact=False):
 try:
     sdk = int(adb("shell", "getprop", "ro.build.version.sdk").stdout.strip())
     check("Expected Android API", sdk == int(os.environ["EXPECTED_API"]), str(sdk))
+    mode = os.environ["BACKGROUND_CASE"]
+    root_kill = sdk == 30 and mode == "process-kill"
+    if root_kill:
+        adb("root")
+        adb("wait-for-device")
+        uid = adb("shell", "id", "-u").stdout.strip()
+        check("Android 11 test emulator allows a root process signal", uid == "0", uid)
     check("Debug APK installed", "Success" in adb("install", "-r", APK, timeout=150).stdout)
     if sdk >= 33:
         adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-c")
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
-    mode = os.environ["BACKGROUND_CASE"]
     tap(find("设置"))
     tap(find("进入下载与测速"))
     tap(find("GitHub 官方直连"))
@@ -128,7 +134,10 @@ try:
         check("ACS is in the background", bool(resumed) and not any(PACKAGE in l for l in resumed), str(resumed)[:600])
 
     if mode == "process-kill":
-        adb("shell", "run-as", PACKAGE, "kill", "-9", pid)
+        signal = ("kill", "-9", pid)
+        sender = signal if root_kill else ("run-as", PACKAGE, *signal)
+        stopped = adb("shell", *sender, check=False)
+        check("Terminate app process with SIGKILL", stopped.returncode == 0, stopped.stderr.strip())
         check("Original process terminated", wait_until(lambda: pid not in adb(
             "shell", "pidof", PACKAGE, check=False).stdout.split(), 10))
         snapshot = filesize(pending)
