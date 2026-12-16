@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.u0axuan.androidchinasetup"
         minSdk = 30
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.8.7"
+        versionCode = 20
+        versionName = "0.8.8"
         resValue("string", "xiaomi_island_app_id", xiaomiIslandAppId.get())
         manifestPlaceholders["xiaomiIslandDebug"] = "false"
     }
