@@ -1,13 +1,17 @@
 package io.github.u0axuan.androidchinasetup
 
+import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
@@ -32,10 +36,18 @@ import io.github.u0axuan.androidchinasetup.DownloadTask.updateDownload
 
 class MainActivity : ComponentActivity() {
     private var resumeGeneration by mutableIntStateOf(0)
+    private var notificationProject by mutableStateOf<String?>(null)
+    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        notificationProject = intent.getStringExtra(DownloadService.EXTRA_PROJECT)
+    }
 
     override fun onResume() {
         super.onResume()
         resumeGeneration++
+        DownloadTask.resume(applicationContext)
     }
 
     private fun openWebsite(url: String) {
@@ -50,6 +62,7 @@ class MainActivity : ComponentActivity() {
         val bundled = runCatching { Catalog.read(this) }.getOrDefault(emptyList())
         val apps = CatalogRepository.load(this, bundled)
         DownloadTask.restore(this)
+        notificationProject = intent.getStringExtra(DownloadService.EXTRA_PROJECT)
         MirrorRegistry.load(this)
         Thread { runCatching { MirrorRegistry.refreshDaily(this) } }.start()
         val prefs = getSharedPreferences("preferences", MODE_PRIVATE)
@@ -123,6 +136,17 @@ class MainActivity : ComponentActivity() {
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
         var downloadSettingsOpen by rememberSaveable { mutableStateOf(false) }
         var detailName by rememberSaveable { mutableStateOf<String?>(null) }
+        LaunchedEffect(notificationProject, apps) {
+            val project = notificationProject ?: return@LaunchedEffect
+            if (project == SelfUpdater.REPOSITORY) {
+                settingsOpen = true
+                downloadSettingsOpen = false
+            } else {
+                detailName = apps.firstOrNull { it.catalogId == project }?.name ?: return@LaunchedEffect
+                settingsOpen = false
+            }
+            notificationProject = null
+        }
         val detail = apps.firstOrNull { it.name == detailName }
         var sourceId by remember {
             mutableStateOf(prefs.getString("sourceId", DownloadSources.AUTO) ?: DownloadSources.AUTO)
@@ -177,9 +201,24 @@ class MainActivity : ComponentActivity() {
                              else app?.repository.orEmpty()
             if (repository.isBlank()) return
             if (updating) settingsOpen = true
-            DownloadTask.start(applicationContext, repository, app?.apkSelector.orEmpty(),
-                updating, network(), sources(), app?.packageName.orEmpty(), preview, app?.catalogId ?: repository,
-                app?.releaseVersion.orEmpty().takeIf { app?.edition?.isNotBlank() == true }.orEmpty())
+            DownloadTask.start(applicationContext, DownloadRequest(
+                repository = repository,
+                catalogId = app?.catalogId ?: repository,
+                title = app?.name ?: "Android China Setup",
+                preferred = app?.apkSelector.orEmpty(),
+                updating = updating,
+                options = network(),
+                sources = sources(),
+                expectedPackage = app?.packageName.orEmpty(),
+                preview = preview,
+                verifiedTag = app?.releaseVersion.orEmpty().takeIf { app?.edition?.isNotBlank() == true }.orEmpty()
+            ))
+            if (downloadBusy && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean("downloadNotificationAsked", false)) {
+                prefs.edit().putBoolean("downloadNotificationAsked", true).apply()
+                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
 
         val updatableApps = apps.filter { app ->

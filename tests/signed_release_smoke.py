@@ -92,6 +92,8 @@ try:
         adb("shell", "am", "force-stop", PACKAGE)
     res=adb("install","-r",APK,timeout=150)
     check("Signed APK installed","Success" in res.stdout,res.stdout.strip())
+    if sdk >= 33:
+        adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
     if previous.exists():
         package = adb("shell", "dumpsys", "package", PACKAGE).stdout
         expected = os.environ.get("EXPECTED_VERSION", "0.7.2")
