@@ -1,4 +1,5 @@
 name: Background download diagnostic
+# Runs on the isolated diagnostics branch.
 on:
   push:
     branches: [test-background-download]
