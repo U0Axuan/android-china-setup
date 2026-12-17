@@ -36,6 +36,36 @@ data class CatalogApp(
 }
 
 object Catalog {
+    // Cached catalogs and the live feed can predate the new source policy.
+    private fun CatalogApp.migrateLegacySource(): CatalogApp = when {
+        name == "Via 浏览器" && packageName == "mark.via" &&
+            homepage == "https://viayoo.com/" && readmeUrl == "https://github.com/tuyafeng/Via#readme" ->
+            copy(packageName = "mark.via.gp", homepage = "https://res.viayoo.com/v1/via-release.apk",
+                readmeUrl = "https://play.google.com/store/apps/details?id=mark.via.gp",
+                summary = "Via 全球版，轻量简洁的 Android 浏览器。",
+                readmeSnapshot = "仅提供全球版官方 APK 和 Google Play 入口。")
+        name == "F-Droid" && packageName == "org.fdroid.fdroid" && homepage == "https://f-droid.org/" ->
+            copy(homepage = "https://gitlab.com/fdroid/fdroidclient")
+        else -> this
+    }
+
+    private fun validSource(app: CatalogApp): Boolean {
+        val external = app.repository.isEmpty() && app.downloadMode == "external"
+        val links = (app.homepage + " " + app.readmeUrl).lowercase()
+        if ("via-release-cn.apk" in links) return false
+        return when {
+            app.name.matches(Regex("""(?i)via(?:\b|浏览器).*""")) || app.packageName.startsWith("mark.via") ||
+                "viayoo.com" in links || app.repository.equals("tuyafeng/Via", true) ->
+                external && app.packageName == "mark.via.gp" &&
+                    app.homepage == "https://res.viayoo.com/v1/via-release.apk" && app.readmeUrl == "https://play.google.com/store/apps/details?id=mark.via.gp"
+            app.name == "F-Droid" || app.packageName == "org.fdroid.fdroid" ->
+                external && app.packageName == "org.fdroid.fdroid" &&
+                    app.homepage == "https://gitlab.com/fdroid/fdroidclient" &&
+                    app.readmeUrl == "https://gitlab.com/fdroid/fdroidclient/-/blob/master/README.md"
+            else -> true
+        }
+    }
+
     const val MAX_CATALOG_BYTES = 256 * 1024
     private val repoPattern = Regex("""^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$""")
     private val highRiskNames = setOf("GhostLock", "DirtyFrag", "KSuRoot")
@@ -104,7 +134,7 @@ object Catalog {
                 edition = item.optString("edition"),
                 apkAssetName = item.optString("apkAssetName"),
                 delistedReason = item.optString("delistedReason")
-            )
+            ).migrateLegacySource()
         }
         require(result.map { it.name }.distinct().size == result.size) { "应用名称重复" }
         require(result.all { app ->
@@ -113,7 +143,7 @@ object Catalog {
                 app.summary.isNotBlank() && app.summary.length <= 260 &&
                 app.readmeSnapshot.isNotBlank() && app.readmeSnapshot.length <= 900 &&
                 app.notice.length <= 200 &&
-                validHttps(app.homepage) && validHttps(app.readmeUrl) &&
+                validSource(app) && validHttps(app.homepage) && validHttps(app.readmeUrl) &&
                 (app.repository.isBlank() || (repoPattern.matches(app.repository) &&
                     app.repository.split("/").all { it != "." && it != ".." && !it.startsWith("-") })) &&
                 app.downloadMode in setOf("auto", "external") &&

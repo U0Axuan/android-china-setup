@@ -14,12 +14,12 @@
   {
     "name": "Via 浏览器",
     "category": "日常与效率",
-    "summary": "轻量、简洁的 Android 浏览器，强调速度和日常网页浏览。",
-    "readmeSnapshot": "轻量级移动浏览器，提供简洁界面与基础网页功能。通过官网提供的渠道下载；本工具不代替官方分发。",
-    "homepage": "https://viayoo.com/",
-    "readmeUrl": "https://github.com/tuyafeng/Via#readme",
+    "summary": "Via 全球版，轻量简洁的 Android 浏览器。",
+    "readmeSnapshot": "仅提供全球版官方 APK 和 Google Play 入口。其他地区版本属于不同应用，不能覆盖升级。",
+    "homepage": "https://res.viayoo.com/v1/via-release.apk",
+    "readmeUrl": "https://play.google.com/store/apps/details?id=mark.via.gp",
     "downloadMode": "external",
-    "packageName": "mark.via"
+    "packageName": "mark.via.gp"
   },
   {
     "name": "知乎--",
@@ -245,8 +245,8 @@
     "name": "F-Droid",
     "category": "应用与文件",
     "summary": "提供自由与开源 Android 应用的应用商店。",
-    "readmeSnapshot": "F-Droid 是自由开源软件目录和分发平台，可浏览与安装由其仓库管理的 Android 应用。",
-    "homepage": "https://f-droid.org/",
+    "readmeSnapshot": "F-Droid 的 Android 客户端源码和 README 由 GitLab 托管，正式安装包由 F-Droid 官网分发。",
+    "homepage": "https://gitlab.com/fdroid/fdroidclient",
     "readmeUrl": "https://gitlab.com/fdroid/fdroidclient/-/blob/master/README.md",
     "downloadMode": "external",
     "packageName": "org.fdroid.fdroid"

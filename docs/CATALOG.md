@@ -51,3 +51,9 @@ git push
 当前收录项目和数量以在线清单为准。
 
 [在线目录 JSON](../catalog/apps.json) · [提交目录修改](https://github.com/U0Axuan/android-china-setup/edit/main/catalog/apps.json)
+
+## 特殊来源维护
+
+- F-Droid 的项目页固定为 https://gitlab.com/fdroid/fdroidclient ，README 使用该项目 master 分支。核对 GitLab 标签和许可，安装入口仅使用 https://f-droid.org/F-Droid.apk 。保留包名 org.fdroid.fdroid，使用 external，留空 GitHub repository，禁止将 GitLab 路径拼接到 GitHub。
+- Via 只收录全球版。对照 https://github.com/tuyafeng/Via 的 Download Global Version，下载 https://res.viayoo.com/v1/via-release.apk 后核验包名 mark.via.gp 和签名连续性。禁止使用中国版、通用官网、地区跳转或镜像回退。链接失效时暂停分发，待重新核验。翻译仓库不能作为浏览器开源依据。
+- 为兼容旧客户端，Via 的 homepage 指向全球版 APK，readmeUrl 仅指向全球版 Google Play 详情。两项均需同步更新在线与内置目录、客户端来源校验及 tools/catalog.py，执行 validate 和 selftest。涉及包名时同时检查 AndroidManifest 的 queries。

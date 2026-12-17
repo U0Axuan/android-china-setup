@@ -48,6 +48,10 @@ def audit(app):
     name = app["name"]
     messages = []
     repo = github_repo(app)
+    if app.get("packageName") == "org.fdroid.fdroid":
+        return [(name, "REVIEW", "GitLab fdroid/fdroidclient：核对源码、许可和标签，正式 APK 仅从 f-droid.org 获取")]
+    if app.get("packageName") == "mark.via.gp":
+        return [(name, "REVIEW", "仅核验 Via 全球版 APK 的包名、签名和来源，翻译仓库不能作为开源证明")]
     if not repo:
         return [(name, "REVIEW", "未提供 GitHub 仓库，需人工核验源码、许可证、发布页、维护及安全扫描记录")]
     data, err = fetch("/repos/" + repo)
