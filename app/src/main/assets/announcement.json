@@ -1,9 +1,14 @@
 {
-  "id": "v0.8.11",
+  "id": "v0.8.12",
   "active": true,
-  "zh": "v0.8.11 应用列表和详情页新增本机及已校验 APK 图标，展示最新 Android 版本的发布日期。",
-  "en": "v0.8.11 shows app icons from installed apps and verified APKs, plus the latest Android release date.",
+  "zh": "v0.8.12 Via 仅提供全球版，F-Droid 新增 GitLab 项目和官网安装包入口。",
+  "en": "v0.8.12 links only to Via Global and adds the F-Droid GitLab project and official APK.",
   "history": [
+    {
+      "id": "v0.8.11",
+      "zh": "v0.8.11 应用列表和详情页新增本机及已校验 APK 图标，展示最新 Android 版本的发布日期。",
+      "en": "v0.8.11 shows app icons from installed apps and verified APKs, plus the latest Android release date."
+    },
     {
       "id": "v0.8.10",
       "zh": "v0.8.10 修复 Olib 已安装版本识别，项目详情新增许可协议和限制说明。",
