@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -154,19 +153,8 @@ private fun CatalogRow(
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically) {
-                val verifiedIcon = upstream?.takeIf {
-                    app.logoPath.isNotBlank() && it.logoPath == app.logoPath
-                }?.logo
-                var iconFailed by remember(verifiedIcon) { mutableStateOf(false) }
-                if (!verifiedIcon.isNullOrBlank() && !iconFailed) {
-                    AsyncImage(
-                        model = verifiedIcon,
-                        contentDescription = null,
-                        onError = { iconFailed = true },
-                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
+                CatalogIcon(app, installed, upstream)
+                Spacer(Modifier.width(12.dp))
                 Column(
                     Modifier.weight(1f)
                         .sizeIn(minHeight = 48.dp)
@@ -176,7 +164,7 @@ private fun CatalogRow(
                     Text(app.name, style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
-                    ProjectMetadata(versions, upstream?.stars, app.canDownload)
+                    ProjectMetadata(versions, upstream, app.canDownload)
                     val summary = remember(app.summary) { ReadmeDocument.plainText(app.summary) }
                     Text(summary, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -202,7 +190,7 @@ private fun CatalogRow(
 }
 
 @Composable
-private fun ProjectMetadata(versions: AppVersions, stars: Int?, downloadable: Boolean) {
+private fun ProjectMetadata(versions: AppVersions, upstream: UpstreamInfo?, downloadable: Boolean) {
     if (versions.majorUpdate && downloadable) {
         Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
             Text(ui("大版本更新"), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -210,7 +198,11 @@ private fun ProjectMetadata(versions: AppVersions, stars: Int?, downloadable: Bo
         }
     }
     val version = versions.describe(LocalEnglish.current).ifBlank { if (downloadable) "上游版本待确认" else "" }
-    val text = listOfNotNull(version.takeIf { it.isNotBlank() }, stars?.let(::compactStars)).joinToString("  ·  ")
+    val date = upstream?.releaseDate()
+    val english = LocalEnglish.current
+    val text = listOfNotNull(version.takeIf { it.isNotBlank() },
+        date?.let { if (english) "Released $it" else "发布于 $it" },
+        upstream?.stars?.let(::compactStars)).joinToString("  ·  ")
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -356,12 +348,16 @@ fun CatalogDetail(
                             color = MaterialTheme.colorScheme.primary)
                         LicenseButton(app, repo, upstream?.license, openUrl)
                     }
-                    Text(app.name, style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CatalogIcon(app, installed, upstream)
+                        Spacer(Modifier.width(12.dp))
+                        Text(app.name, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold)
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         summaryParts.forEach { ReadmePartItem(it) }
                     }
-                    ProjectMetadata(versions, upstream?.stars, app.canDownload)
+                    ProjectMetadata(versions, upstream, app.canDownload)
                     if (app.notice.isNotBlank()) {
                         Text(app.notice, style = MaterialTheme.typography.bodyMedium,
                             color = if (app.risk == "high") MaterialTheme.colorScheme.error

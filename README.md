@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.8.10** 修复 Olib 已安装版本识别，项目详情新增许可协议和限制说明。
+> **v0.8.11** 应用列表和详情页新增本机及已校验 APK 图标，展示最新 Android 版本的发布日期。
 
-[本次修复说明](docs/RELEASE_NOTES_v0.8.10.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次更新说明](docs/RELEASE_NOTES_v0.8.11.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能
