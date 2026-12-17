@@ -8,7 +8,7 @@ import java.net.URL
 /** Image identities are editorially verified. README images are never used as app icons. */
 data class UpstreamInfo(val stars: Int? = null, val logo: String = "",
     val readme: String = "", val logoPath: String = "", val version: String = "",
-    val license: String? = null)
+    val license: String? = null, val publishedAt: String = "")
 
 class UpstreamRepository(private val context: Context) {
     // v2 intentionally invalidates the old cache which contained guessed badges/screenshots.
@@ -22,6 +22,7 @@ class UpstreamRepository(private val context: Context) {
         return runCatching {
             val obj = JSONObject(json)
             UpstreamInfo(
+                publishedAt = obj.optString("publishedAt"),
                 stars = obj.optInt("stars").takeIf { it >= 0 },
                 logo = obj.optString("logo").takeIf { logoPath.isNotBlank() &&
                     obj.optString("iconPath") == logoPath }.orEmpty(),
@@ -34,7 +35,7 @@ class UpstreamRepository(private val context: Context) {
 
     fun isStale(repo: String): Boolean {
         if (repo.isBlank()) return false
-        val last = synchronized(lock) { prefs.getLong(key(repo) + "-time", 0L) }
+        val last = synchronized(lock) { prefs.getLong(key(repo) + "-release-time", 0L) }
         val elapsed = System.currentTimeMillis() - last
         return elapsed < 0 || elapsed >= 24L * 60 * 60 * 1000
     }
@@ -85,7 +86,7 @@ class UpstreamRepository(private val context: Context) {
         val logo = if (logoPath.isBlank()) "" else old.logo.ifBlank {
             verifyCuratedIcon(repo, branch, logoPath)
         }
-        val version = runCatching {
+        val (version, publishedAt) = runCatching {
             val release = ApkDownloader(context).release(repo, NetworkOptions(), preferred)
             val files = release.getJSONArray("assets")
             val selector = preferred.takeIf { it.isNotBlank() }?.toRegex()
@@ -93,18 +94,27 @@ class UpstreamRepository(private val context: Context) {
                 val name = files.getJSONObject(it).optString("name")
                 name.endsWith(".apk", true) && selector?.matches(name) != false
             }
-            release.optString("tag_name").removePrefix("android-mobile-").takeIf { matches && it.length in 1..80 }.orEmpty()
-        }.getOrDefault("").ifBlank { old.version }
+            val tag = release.optString("tag_name").removePrefix("android-mobile-").takeIf { matches && it.length in 1..80 }.orEmpty()
+            require(tag.isNotBlank())
+            tag to release.optString("published_at")
+        }.getOrElse { old.version to old.publishedAt }
         val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath, version,
+            publishedAt = publishedAt,
             license = meta.optJSONObject("license")?.optString("spdx_id").orEmpty())
         synchronized(lock) {
             prefs.edit().putString(key(catalogId), JSONObject()
+                .put("publishedAt", info.publishedAt)
                 .put("stars", info.stars ?: -1)
                 .put("logo", info.logo).put("version", info.version)
                 .put("iconPath", logoPath).put("license", info.license)
                 .put("readme", info.readme).toString())
-                .putLong(key(catalogId) + "-time", System.currentTimeMillis()).apply()
+                .putLong(key(catalogId) + "-release-time", System.currentTimeMillis()).apply()
         }
         return info
     }
+}
+
+internal fun UpstreamInfo.releaseDate(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): java.time.LocalDate? {
+    if (version.isBlank() || publishedAt.isBlank()) return null
+    return runCatching { java.time.Instant.parse(publishedAt).atZone(zone).toLocalDate() }.getOrNull()
 }
