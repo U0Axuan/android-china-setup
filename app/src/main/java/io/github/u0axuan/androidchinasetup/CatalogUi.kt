@@ -350,8 +350,12 @@ fun CatalogDetail(
         ) {
             item(key = "project-summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(ui(app.category), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(ui(app.category), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary)
+                        LicenseButton(app, repo, upstream?.license, openUrl)
+                    }
                     Text(app.name, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

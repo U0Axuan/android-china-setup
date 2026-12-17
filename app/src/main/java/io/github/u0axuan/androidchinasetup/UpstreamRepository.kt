@@ -7,7 +7,8 @@ import java.net.URL
 
 /** Image identities are editorially verified. README images are never used as app icons. */
 data class UpstreamInfo(val stars: Int? = null, val logo: String = "",
-    val readme: String = "", val logoPath: String = "", val version: String = "")
+    val readme: String = "", val logoPath: String = "", val version: String = "",
+    val license: String? = null)
 
 class UpstreamRepository(private val context: Context) {
     // v2 intentionally invalidates the old cache which contained guessed badges/screenshots.
@@ -25,7 +26,8 @@ class UpstreamRepository(private val context: Context) {
                 logo = obj.optString("logo").takeIf { logoPath.isNotBlank() &&
                     obj.optString("iconPath") == logoPath }.orEmpty(),
                 readme = obj.optString("readme"),
-                logoPath = obj.optString("iconPath"), version = obj.optString("version")
+                logoPath = obj.optString("iconPath"), version = obj.optString("version"),
+                license = obj.optString("license").takeIf { obj.has("license") }
             )
         }.getOrDefault(UpstreamInfo())
     }
@@ -93,12 +95,13 @@ class UpstreamRepository(private val context: Context) {
             }
             release.optString("tag_name").removePrefix("android-mobile-").takeIf { matches && it.length in 1..80 }.orEmpty()
         }.getOrDefault("").ifBlank { old.version }
-        val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath, version)
+        val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath, version,
+            license = meta.optJSONObject("license")?.optString("spdx_id").orEmpty())
         synchronized(lock) {
             prefs.edit().putString(key(catalogId), JSONObject()
                 .put("stars", info.stars ?: -1)
                 .put("logo", info.logo).put("version", info.version)
-                .put("iconPath", logoPath)
+                .put("iconPath", logoPath).put("license", info.license)
                 .put("readme", info.readme).toString())
                 .putLong(key(catalogId) + "-time", System.currentTimeMillis()).apply()
         }

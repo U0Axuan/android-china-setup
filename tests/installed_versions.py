@@ -64,6 +64,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run("adb", "shell", "pm", "clear", app)
     run("adb", "shell", "svc", "wifi", "disable")
     run("adb", "shell", "svc", "data", "disable")
+    olib = "com.open_library.app"
     lite = "com.github.zly2006.zhplus.lite"
     try:
         for code, name, label in [(1, "0.0.1", "更新"), (2, version, "已是最新版")]:
@@ -74,7 +75,11 @@ with tempfile.TemporaryDirectory() as tmp:
         run("adb", "shell", "input", "keyevent", "KEYCODE_HOME")
         install_fixture(tmp, test_key, lite, 3, "0.32.1")
         inspect("已是最新版", "知乎++ Lite")
+        run("adb", "shell", "pm", "clear", app)
+        install_fixture(tmp, test_key, olib, 4, "0.0.1")
+        inspect("更新", "Olib")
     finally:
+        subprocess.run(["adb", "uninstall", olib], check=False)
         subprocess.run(["adb", "uninstall", lite], check=False)
         subprocess.run(["adb", "uninstall", pkg], check=False)
         run("adb", "shell", "svc", "wifi", "enable")
