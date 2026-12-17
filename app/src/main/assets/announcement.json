@@ -1,9 +1,14 @@
 {
-  "id": "v0.8.9",
+  "id": "v0.8.10",
   "active": true,
-  "zh": "v0.8.9 下载使用 Android 标准进度通知，支持暂停、继续和取消。",
-  "en": "v0.8.9 uses standard Android download notifications with pause, resume, and cancel.",
+  "zh": "v0.8.10 修复 Olib 已安装版本识别，项目详情新增许可协议和限制说明。",
+  "en": "v0.8.10 detects existing Olib installations and shows license terms in project details.",
   "history": [
+    {
+      "id": "v0.8.9",
+      "zh": "v0.8.9 下载使用 Android 标准进度通知，支持暂停、继续和取消。",
+      "en": "v0.8.9 uses standard Android download notifications with pause, resume, and cancel."
+    },
     {
       "id": "v0.8.8",
       "zh": "v0.8.8 支持后台下载断点续传，下载通知支持暂停、继续和取消。",

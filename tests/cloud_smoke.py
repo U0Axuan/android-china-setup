@@ -245,6 +245,11 @@ try:
     assert_check("Original README link",bool(matches(root,"阅读原项目 README 全文")))
     assert_check("Original project link",bool(matches(root,"访问原项目",True)))
     shot("02_readme_snapshot")
+    click("许可协议 · GPL-3.0")
+    terms = dump("02_license")
+    assert_check("License obligations and upstream source", bool(matches(terms, "对应源码"))
+                 and bool(matches(terms, "查看原项目声明")))
+    click("关闭")
     adb("shell","input","keyevent","4")
     time.sleep(2)
 
