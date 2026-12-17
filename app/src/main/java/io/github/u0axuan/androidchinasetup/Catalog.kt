@@ -36,6 +36,19 @@ data class CatalogApp(
 }
 
 object Catalog {
+    // Cached catalogs and the live feed can predate the new source policy.
+    private fun CatalogApp.migrateLegacySource(): CatalogApp = when {
+        name == "Via 浏览器" && packageName == "mark.via" &&
+            homepage == "https://viayoo.com/" && readmeUrl == "https://github.com/tuyafeng/Via#readme" ->
+            copy(packageName = "mark.via.gp", homepage = "https://res.viayoo.com/v1/via-release.apk",
+                readmeUrl = "https://play.google.com/store/apps/details?id=mark.via.gp",
+                summary = "Via 全球版，轻量简洁的 Android 浏览器。",
+                readmeSnapshot = "仅提供全球版官方 APK 和 Google Play 入口。")
+        name == "F-Droid" && packageName == "org.fdroid.fdroid" && homepage == "https://f-droid.org/" ->
+            copy(homepage = "https://gitlab.com/fdroid/fdroidclient")
+        else -> this
+    }
+
     private fun validSource(app: CatalogApp): Boolean {
         val external = app.repository.isEmpty() && app.downloadMode == "external"
         val links = (app.homepage + " " + app.readmeUrl).lowercase()
@@ -121,7 +134,7 @@ object Catalog {
                 edition = item.optString("edition"),
                 apkAssetName = item.optString("apkAssetName"),
                 delistedReason = item.optString("delistedReason")
-            )
+            ).migrateLegacySource()
         }
         require(result.map { it.name }.distinct().size == result.size) { "应用名称重复" }
         require(result.all { app ->
