@@ -374,13 +374,24 @@ fun CatalogDetail(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error)
                     }
+                    val via = app.packageName == "mark.via.gp"
+                    if (app.packageName == "org.fdroid.fdroid") {
+                        OutlinedButton(onClick = { openUrl("https://f-droid.org/F-Droid.apk") },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(if (LocalEnglish.current) "Download official APK" else "下载官方 APK")
+                        }
+                    }
                     OutlinedButton(onClick = { openUrl(fullUrl) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(ui("阅读原项目 README 全文"))
+                        Text(if (via) "Google Play" else ui("阅读原项目 README 全文"))
                     }
                     OutlinedButton(onClick = { openUrl(app.homepage) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(ui("访问原项目"))
+                        Text(when {
+                            via -> if (LocalEnglish.current) "Download Via Global APK" else "下载 Via 全球版 APK"
+                            app.packageName == "org.fdroid.fdroid" -> "GitLab · fdroid/fdroidclient"
+                            else -> ui("访问原项目")
+                        })
                     }
                     if (repo.isNotBlank()) {
                         TextButton(onClick = { openUrl("https://github.com/$repo") }) {

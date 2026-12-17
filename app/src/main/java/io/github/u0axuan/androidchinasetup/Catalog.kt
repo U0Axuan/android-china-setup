@@ -36,6 +36,23 @@ data class CatalogApp(
 }
 
 object Catalog {
+    private fun validSource(app: CatalogApp): Boolean {
+        val external = app.repository.isEmpty() && app.downloadMode == "external"
+        val links = (app.homepage + " " + app.readmeUrl).lowercase()
+        if ("via-release-cn.apk" in links) return false
+        return when {
+            app.name.matches(Regex("""(?i)via(?:\b|浏览器).*""")) || app.packageName.startsWith("mark.via") ||
+                "viayoo.com" in links || app.repository.equals("tuyafeng/Via", true) ->
+                external && app.packageName == "mark.via.gp" &&
+                    app.homepage == "https://res.viayoo.com/v1/via-release.apk" && app.readmeUrl == "https://play.google.com/store/apps/details?id=mark.via.gp"
+            app.name == "F-Droid" || app.packageName == "org.fdroid.fdroid" ->
+                external && app.packageName == "org.fdroid.fdroid" &&
+                    app.homepage == "https://gitlab.com/fdroid/fdroidclient" &&
+                    app.readmeUrl == "https://gitlab.com/fdroid/fdroidclient/-/blob/master/README.md"
+            else -> true
+        }
+    }
+
     const val MAX_CATALOG_BYTES = 256 * 1024
     private val repoPattern = Regex("""^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$""")
     private val highRiskNames = setOf("GhostLock", "DirtyFrag", "KSuRoot")
@@ -113,7 +130,7 @@ object Catalog {
                 app.summary.isNotBlank() && app.summary.length <= 260 &&
                 app.readmeSnapshot.isNotBlank() && app.readmeSnapshot.length <= 900 &&
                 app.notice.length <= 200 &&
-                validHttps(app.homepage) && validHttps(app.readmeUrl) &&
+                validSource(app) && validHttps(app.homepage) && validHttps(app.readmeUrl) &&
                 (app.repository.isBlank() || (repoPattern.matches(app.repository) &&
                     app.repository.split("/").all { it != "." && it != ".." && !it.startsWith("-") })) &&
                 app.downloadMode in setOf("auto", "external") &&

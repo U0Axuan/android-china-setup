@@ -50,3 +50,7 @@ CatalogIcon、CatalogUi、UpstreamRepository 已接入 23 个固定提交的图�
 ## v0.8.11
 
 PR #21 功能提交通过单测、Lint、调试构建和 Android 11、15 模拟器测试。版本码 23，签名及发布检查见 Publish Signed Android v0.8.11。
+
+## 2026-12-17 特殊来源
+
+核对 Via 全球版 APK 清单、F-Droid GitLab README。在线及离线目录、包可见性、详情入口和维护规则已同步。目录校验、来源反例和版别迁移检查通过，Android 检查见 PR。

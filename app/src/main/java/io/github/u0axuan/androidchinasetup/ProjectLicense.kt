@@ -78,6 +78,7 @@ internal fun LicenseButton(app: CatalogApp, repo: String, live: String?, openUrl
         id == "Olib" -> "https://github.com/shiyi-0x7f/olib-mobile/blob/main/LICENSE"
         app.packageName == "org.fdroid.fdroid" -> "https://f-droid.org/packages/org.fdroid.fdroid/"
         repo.isNotBlank() -> "https://github.com/$repo#license-1"
+        app.packageName == "mark.via.gp" -> app.readmeUrl
         else -> app.homepage
     }
     AlertDialog(onDismissRequest = { visible = false }, title = { Text(title) },

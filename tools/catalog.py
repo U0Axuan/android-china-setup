@@ -66,6 +66,21 @@ def validate(data):
         if name in names:
             raise ValueError(f"发现重复应用名称: {name}")
         names.add(name)
+        package = app.get("packageName", "")
+        links = f"{app.get('homepage')} {app.get('readmeUrl')}".lower()
+        external = not app.get("repository") and app.get("downloadMode") == "external"
+        if "via-release-cn.apk" in links:
+            raise ValueError("禁止收录 Via 中国版")
+        if (re.match(r"via(?:\b|浏览器)", name, re.I) or str(package).startswith("mark.via")
+                or "viayoo.com" in links or str(app.get("repository")).lower() == "tuyafeng/via"):
+            if not (external and package == "mark.via.gp" and
+                    app.get("homepage") == "https://res.viayoo.com/v1/via-release.apk" and app.get("readmeUrl") == "https://play.google.com/store/apps/details?id=mark.via.gp"):
+                raise ValueError("Via 仅允许官方全球版及对应 Google Play 页面")
+        if name == "F-Droid" or package == "org.fdroid.fdroid":
+            if not (external and package == "org.fdroid.fdroid" and
+                    app.get("homepage") == "https://gitlab.com/fdroid/fdroidclient" and
+                    app.get("readmeUrl") == "https://gitlab.com/fdroid/fdroidclient/-/blob/master/README.md"):
+                raise ValueError("F-Droid 必须使用 GitLab 官方客户端项目")
         for field, limit in (("category",40),("summary",260),("readmeSnapshot",900)):
             value = app.get(field)
             if not isinstance(value, str) or not value.strip() or len(value) > limit:
@@ -239,6 +254,20 @@ def selftest():
         path = Path(temporary) / "apps.json"
         write(path, sample)
         assert read(path) == sample
+    for catalog in (DEFAULT, ROOT / "app/src/main/assets/apps.json"):
+        entries = {a["name"]: a for a in read(catalog)}
+        for title, field, bad in [
+            ("Via 浏览器", "packageName", "mark.via"),
+            ("Via 浏览器", "homepage", "https://res.viayoo.com/v1/via-release-cn.apk"),
+            ("Via 浏览器", "homepage", "https://viayoo.com/"),
+            ("F-Droid", "homepage", "https://github.com/fdroid/fdroidclient"),
+        ]:
+            validate([entries[title]])
+            try:
+                validate([{**entries[title], field: bad}])
+            except ValueError:
+                continue
+            raise AssertionError(bad)
     print("PASS: CLI add/validate/selftest and invalid metadata checks")
 
 def main():
