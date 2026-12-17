@@ -46,3 +46,7 @@ v0.8.4 实现 MaaMeow、公告归档与恢复、传输控制、批量确认及�
 ## 2026-12-17 目录图标与发布日期
 
 CatalogIcon、CatalogUi、UpstreamRepository 已接入 23 个固定提交的图片来源和本地日期。目录校验及 CLI 自测通过。ReleaseDateTest 覆盖时区、缺值和异常日期。构建和模拟器结果见 PR 检查，真机待验。
+
+## v0.8.11
+
+PR #21 功能提交通过单测、Lint、调试构建和 Android 11、15 模拟器测试。版本码 23，签名及发布检查见 Publish Signed Android v0.8.11。
