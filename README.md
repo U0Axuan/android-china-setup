@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.8.9** 下载使用 Android 标准进度通知，支持暂停、继续和取消。
+> **v0.8.10** 修复 Olib 已安装版本识别，项目详情新增许可协议和限制说明。
 
-[本次修复说明](docs/RELEASE_NOTES_v0.8.9.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次修复说明](docs/RELEASE_NOTES_v0.8.10.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能

@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.u0axuan.androidchinasetup"
         minSdk = 30
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.8.9"
+        versionCode = 22
+        versionName = "0.8.10"
     }
     // Optional stable release signing. Credentials and keystore are CI secrets,
     // never checked into the public repository.
