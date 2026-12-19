@@ -1,0 +1,53 @@
+name: Refresh signed ACS index
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_run:
+    workflows: ['Publish Signed Android v0.9.2']
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/index.yml', 'tools/index.py', 'catalog/apps.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: acs-index
+jobs:
+  index:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: python3 tools/index.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Sign only domain-separated index data
+        env:
+          STORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/index.jks"' EXIT
+          printf %s "$STORE" | base64 -d > "$RUNNER_TEMP/index.jks"
+          java tools/SignIndex.java "$RUNNER_TEMP/index.jks"
+      - name: Fast-forward index branch
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/acs-index; then
+            git fetch origin acs-index
+            parent=(-p FETCH_HEAD)
+          fi
+          tree=$(printf '100644 blob %s\tindex.txt\n' "$(git hash-object -w index.txt)" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m 'Refresh verified upstream metadata')
+          git push origin "$commit:refs/heads/acs-index"
