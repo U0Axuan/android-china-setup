@@ -8,7 +8,13 @@ class DownloadSourcesTest {
     private val digest = "a".repeat(64)
 
     @Test fun androidMirrorListIncludesKnownPresets() {
-        assertEquals(4, DownloadSources.presets.size)
+        assertTrue(DownloadSources.presets.size >= 10)
+        assertEquals(DownloadSources.presets.size, DownloadSources.presets.distinctBy { it.prefix }.size)
+        val before = DownloadSources.presets
+        DownloadSources.setCuratedPresets(before.take(4))
+        assertEquals(before, DownloadSources.presets)
+        val registry = org.json.JSONObject(java.io.File("../catalog/mirrors.json").readText()).getJSONArray("sources")
+        assertEquals(before.map { it.prefix }, (0 until registry.length()).map { registry.getJSONObject(it).getString("prefix") })
         assertTrue(DownloadSources.presets.all { DownloadSources.validPrefix(it.prefix) != null })
     }
 
@@ -38,7 +44,7 @@ class DownloadSourcesTest {
     @Test fun automaticSelectionCoversAllPresetMirrors() {
         val asset = ReleaseAsset(official, "app.apk", digest)
         val candidates = DownloadSources.candidates(asset, SourceSelection())
-        assertEquals(5, candidates.size)
+        assertEquals(DownloadSources.presets.size + 1, candidates.size)
         assertEquals(DownloadSources.OFFICIAL, candidates.last().id)
     }
 

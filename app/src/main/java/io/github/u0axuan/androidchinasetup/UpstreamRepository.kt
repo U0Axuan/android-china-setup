@@ -77,7 +77,7 @@ class UpstreamRepository(private val context: Context) {
         if (!Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""").matches(repo)) return UpstreamInfo()
         val old = cached(repo, logoPath, catalogId)
         val fetched = runCatching {
-            val release = ApkDownloader(context).release(repo, NetworkOptions(), preferred)
+            val release = ApkDownloader(context).catalogRelease(repo, NetworkOptions(), preferred)
             val files = release.getJSONArray("assets")
             val selector = preferred.takeIf { it.isNotBlank() }?.toRegex()
             val matches = (0 until files.length()).any {
@@ -99,7 +99,7 @@ class UpstreamRepository(private val context: Context) {
             stars = meta?.optInt("stargazers_count")?.takeIf { it >= 0 } ?: old.stars,
             logo = logo, logoPath = logoPath,
             version = fetched?.first ?: old.version,
-            publishedAt = fetched?.second ?: old.publishedAt,
+            publishedAt = fetched?.second?.takeUnless { it.isBlank() && fetched.first == old.version } ?: old.publishedAt,
             license = if (meta == null) old.license else meta.optJSONObject("license")?.optString("spdx_id").orEmpty()
         )
         synchronized(lock) {

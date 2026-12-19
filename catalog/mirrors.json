@@ -20,6 +20,56 @@
       "id": "ghproxy-net",
       "name": "GHProxy.net",
       "prefix": "https://ghproxy.net"
+    },
+    {
+      "id": "ghproxy-org",
+      "name": "GH-Proxy.org",
+      "prefix": "https://gh-proxy.org"
+    },
+    {
+      "id": "dpik",
+      "name": "DPIK",
+      "prefix": "https://gh.dpik.top"
+    },
+    {
+      "id": "ednovas",
+      "name": "EdNovas",
+      "prefix": "https://github.ednovas.xyz"
+    },
+    {
+      "id": "monkeyray",
+      "name": "MonkeyRay",
+      "prefix": "https://ghproxy.monkeyray.net"
+    },
+    {
+      "id": "geekertao",
+      "name": "GeekerTao",
+      "prefix": "https://ghfile.geekertao.top"
+    },
+    {
+      "id": "yylx",
+      "name": "YYLX",
+      "prefix": "https://git.yylx.win"
+    },
+    {
+      "id": "gitwarp",
+      "name": "GitWarp",
+      "prefix": "https://proxy.gitwarp.top"
+    },
+    {
+      "id": "glowp",
+      "name": "GlowP",
+      "prefix": "https://hub.glowp.xyz"
+    },
+    {
+      "id": "ghproxy-cdn",
+      "name": "GH-Proxy·CDN",
+      "prefix": "https://cdn.gh-proxy.org"
+    },
+    {
+      "id": "ghproxy-edge",
+      "name": "GH-Proxy·EdgeOne",
+      "prefix": "https://edgeone.gh-proxy.org"
     }
   ]
 }

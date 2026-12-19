@@ -328,11 +328,14 @@ class MainActivity : ComponentActivity() {
                             version.contains("-dev") ->
                                 "当前为开发版 " + version + "；公开版 " + info.version
                             else -> "已是最新版本（" + version + "）"
-                        }
+                        } + if (info.usedReleasePage) {
+                            if (english) " · GitHub Releases" else " · 已通过官方发布页核对"
+                        } else ""
                         updateBusy = false
                     }
                 } catch (e: Exception) {
                     runOnUiThread {
+                        updateInfo = null
                         updateStatus = "检查更新失败：" + (e.message ?: "网络错误")
                         updateBusy = false
                     }

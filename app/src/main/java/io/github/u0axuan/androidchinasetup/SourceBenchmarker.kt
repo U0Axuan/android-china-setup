@@ -58,19 +58,22 @@ class SourceBenchmarker {
                             if (type.contains("text/html")) {
                                 ProbeResult(source.id, source.label, null, null, "响应不是 APK")
                             } else {
-                                val buffer = ByteArray(8192)
+                                val buffer = ByteArray(131072)
                                 var count = 0
                                 val transferStart = android.os.SystemClock.elapsedRealtime()
                                 connection.inputStream.use { input ->
                                     while (count < 131072) {
-                                        val n = input.read(buffer, 0, minOf(buffer.size, 131072-count))
-                                        if (n < 0) break
+                                        val n = input.read(buffer, count, buffer.size - count)
+                                        if (n <= 0) break
                                         count += n
                                     }
                                 }
                                 val ms = (android.os.SystemClock.elapsedRealtime()-transferStart).coerceAtLeast(1)
-                                val rate = if (count >= 4096) count * 1000L / ms / 1024 else null
-                                ProbeResult(source.id, source.label, latency, rate, "HTTP " + code)
+                                if (!isApkSample(buffer, count)) {
+                                    ProbeResult(source.id, source.label, null, null, "样本不足或不是 APK")
+                                } else {
+                                    ProbeResult(source.id, source.label, latency, count * 1000L / ms / 1024, "HTTP $code")
+                                }
                             }
                         }
                     } catch (e: Exception) {
@@ -91,3 +94,8 @@ class SourceBenchmarker {
         } finally { pool.shutdownNow() }
     }
 }
+
+// A sample only screens out error bodies. The complete APK still needs its official digest.
+internal fun isApkSample(bytes: ByteArray, count: Int): Boolean =
+    count in 4096..bytes.size && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte() &&
+        bytes[2] == 3.toByte() && bytes[3] == 4.toByte()

@@ -52,7 +52,7 @@ class ApkDownloader(private val context: Context) {
         val assets = try {
             release(repository, options, preferredApkRegex, preview).getJSONArray("assets")
         } catch (e: ReleaseLimit) {
-            val latest = runCatching { webReleaseAssets(repository, options, preview) }
+            val latest = runCatching { webRelease(repository, options, preview).getJSONArray("assets") }
             val listing = latest.getOrNull()
             val matches = listing != null && (preferredApkRegex.isBlank() ||
                 (0 until listing.length()).any { Regex(preferredApkRegex).matches(listing.getJSONObject(it).optString("name")) })
@@ -131,7 +131,15 @@ class ApkDownloader(private val context: Context) {
     }
 
     // The public release page carries the same asset links and SHA-256 digests as the API.
-    private fun webReleaseAssets(repo: String, options: NetworkOptions, preview: Boolean): org.json.JSONArray {
+    internal fun catalogRelease(repo: String, options: NetworkOptions, preferred: String): JSONObject =
+        try {
+            release(repo, options, preferred)
+        } catch (_: ReleaseLimit) {
+            // UpstreamRepository still verifies the requested variant before accepting this tag.
+            webRelease(repo, options, false)
+        }
+
+    private fun webRelease(repo: String, options: NetworkOptions, preview: Boolean): JSONObject {
         val base = "https://github.com/$repo/releases"
         val latest = connection(if (preview) base else "$base/latest", options)
         val tag = try {
@@ -150,7 +158,7 @@ class ApkDownloader(private val context: Context) {
             target.removePrefix("$base/tag/")
             }
         } finally { latest.disconnect() }
-        return expandedAssets(repo, tag, options)
+        return JSONObject().put("tag_name", tag).put("assets", expandedAssets(repo, tag, options))
     }
 
     private fun expandedAssets(repo: String, tag: String, options: NetworkOptions): org.json.JSONArray {
@@ -279,10 +287,11 @@ class ApkDownloader(private val context: Context) {
                     } finally { conn.disconnect() }
                 }
             }
-            // All probes run at once, so total timeout stays bounded.
+            // A larger mirror list must not add one timeout per queued probe.
+            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(7)
             val scored = jobs.map { (source, future) ->
                 val ms = try {
-                    future.get(7, java.util.concurrent.TimeUnit.SECONDS)
+                    future.get((deadline - System.nanoTime()).coerceAtLeast(0L), java.util.concurrent.TimeUnit.NANOSECONDS)
                 } catch (_: Exception) {
                     future.cancel(true)
                     Long.MAX_VALUE
