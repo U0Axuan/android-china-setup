@@ -33,4 +33,12 @@ class SignedIndexTest {
             DownloadSources.verifiedRoutes(url, SourceSelection(choice.id)).map { it.url })
         assertEquals(listOf(url), DownloadSources.verifiedRoutes(url, SourceSelection("official")).map { it.url })
     }
+
+    @Test fun rawFallbacksSurviveUnusableApkMirrors() {
+        val choices = listOf("a","b","c","ednovas","ghproxy-org","official").map { SourceChoice(it,it,it) }
+        assertEquals(listOf("a","b","c","ghproxy-org","ednovas","official"),
+            SignedIndex.orderedUrls(choices, choices, "official"))
+        assertEquals("ghproxy-org", SignedIndex.orderedUrls(choices, null, "official").first())
+        assertEquals(listOf("official"), SignedIndex.orderedUrls(choices.takeLast(1),null,"official"))
+    }
 }

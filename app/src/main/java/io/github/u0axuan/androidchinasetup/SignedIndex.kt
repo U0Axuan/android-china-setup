@@ -46,8 +46,17 @@ internal object SignedIndex {
         val custom = DownloadSources.fromJson(prefs.getString("customSources", "[]") ?: "[]")
         val choices = DownloadSources.verifiedRoutes(url, SourceSelection(id, custom))
         val ranked = if (id == DownloadSources.AUTO)
-            ApkDownloader(context).cachedSourceOrder(choices, options) ?: choices else choices
-        return (ranked.filter { it.id != DownloadSources.OFFICIAL }.take(3).map { it.url } + url).distinct()
+            ApkDownloader(context).cachedSourceOrder(choices, options) else null
+        return orderedUrls(choices, ranked, url)
+    }
+
+    // Some APK mirrors reject raw files. Keep independent raw fallbacks after benchmark winners.
+    internal fun orderedUrls(choices: List<SourceChoice>, ranked: List<SourceChoice>?, url: String): List<String> {
+        val raw = listOf("ghproxy-org", "ednovas", "dpik", "yylx")
+            .mapNotNull { id -> choices.find { it.id == id } }
+        val mirrors = choices.filter { it.id != DownloadSources.OFFICIAL }
+        val fastest = ranked.orEmpty().filter { it.id != DownloadSources.OFFICIAL }.take(3)
+        return (fastest + raw + mirrors).map { it.url }.distinct().take(5) + url
     }
 
     private fun bytes(url: String, options: NetworkOptions, limit: Int): ByteArray {
@@ -83,7 +92,7 @@ internal object SignedIndex {
         }
         val key = publicKey(context)
         val floor = prefs.getLong("index-time", 0)
-        for (url in routes(context, options, URL_INDEX)) {
+        for (url in routes(context, options, URL_INDEX + "?slot=" + now / 300)) {
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             val data = runCatching {
                 verify(String(bytes(url, options, 2100000), Charsets.US_ASCII), key, now, floor)
