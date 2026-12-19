@@ -64,6 +64,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run("adb", "shell", "pm", "clear", app)
     run("adb", "shell", "svc", "wifi", "disable")
     run("adb", "shell", "svc", "data", "disable")
+    goofish = "io.github.u0axuan.goofishlite"
     olib = "com.open_library.app"
     lite = "com.github.zly2006.zhplus.lite"
     try:
@@ -78,7 +79,11 @@ with tempfile.TemporaryDirectory() as tmp:
         run("adb", "shell", "pm", "clear", app)
         install_fixture(tmp, test_key, olib, 4, "0.0.1")
         inspect("更新", "Olib")
+        run("adb", "shell", "pm", "clear", app)
+        install_fixture(tmp, test_key, goofish, 5, "0.0.1")
+        inspect("更新", "Goofish Lite")
     finally:
+        subprocess.run(["adb", "uninstall", goofish], check=False)
         subprocess.run(["adb", "uninstall", olib], check=False)
         subprocess.run(["adb", "uninstall", lite], check=False)
         subprocess.run(["adb", "uninstall", pkg], check=False)

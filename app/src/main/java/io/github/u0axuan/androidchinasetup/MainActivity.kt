@@ -18,6 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
@@ -235,7 +240,20 @@ class MainActivity : ComponentActivity() {
             app.canDownload && local != null &&
                 AppVersions(local, latest, app.repository == "ppy/osu").canInstall
         }
-        val updates = updatableApps.filterNot { it.catalogId in DownloadTask.pending }
+        var searching by rememberSaveable { mutableStateOf(false) }
+        var query by rememberSaveable { mutableStateOf("") }
+        var filter by rememberSaveable { mutableStateOf(CatalogFilter.ALL) }
+        fun closeSearch() {
+            searching = false
+            query = ""
+            filter = CatalogFilter.ALL
+        }
+        BackHandler(searching && !settingsOpen && detail == null) { closeSearch() }
+        val visibleApps = remember(apps, query, filter, installed, updatableApps) {
+            searchCatalog(apps, query, filter, installed.keys, updatableApps.mapTo(hashSetOf()) { it.catalogId })
+        }
+        val visibleUpdates = updatableApps.filter { it in visibleApps }
+        val updates = visibleUpdates.filterNot { it.catalogId in DownloadTask.pending }
         fun installDownloaded(repo: String) {
             val file = DownloadTask.pending[repo]?.file ?: return
             runCatching {
@@ -377,7 +395,19 @@ class MainActivity : ComponentActivity() {
                 topBar = {
                     TopAppBar(
                         title = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (searching && !settingsOpen) {
+                                val focus = remember { FocusRequester() }
+                                LaunchedEffect(Unit) { focus.requestFocus() }
+                                OutlinedTextField(value = query, onValueChange = { query = it.take(120) },
+                                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                                    singleLine = true, placeholder = {
+                                        Text(if (english) "Name, package or repo" else "名称、包名或仓库", maxLines = 1)
+                                    }, trailingIcon = {
+                                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                                            Icon(Icons.Default.Close, if (english) "Clear" else "清空搜索")
+                                        }
+                                    })
+                            } else Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!settingsOpen) {
                                     Image(
                                         painter = painterResource(R.drawable.ic_launcher_foreground),
@@ -396,7 +426,11 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         navigationIcon = {
-                            if (settingsOpen) {
+                            if (searching && !settingsOpen) {
+                                IconButton(onClick = { closeSearch() }) {
+                                    Icon(Icons.Default.ArrowBack, if (english) "Close search" else "退出搜索")
+                                }
+                            } else if (settingsOpen) {
                                 IconButton(onClick = {
                                     if (downloadSettingsOpen) downloadSettingsOpen = false else settingsOpen = false
                                 }) {
@@ -407,6 +441,9 @@ class MainActivity : ComponentActivity() {
                         },
                         actions = {
                             if (!settingsOpen) {
+                                if (!searching) IconButton(onClick = { searching = true }) {
+                                    Icon(Icons.Default.Search, if (english) "Search apps" else "搜索应用")
+                                }
                                 val updateLabel = ui("一键更新")
                                 IconButton(
                                     onClick = { confirmUpdates = true },
@@ -419,7 +456,7 @@ class MainActivity : ComponentActivity() {
                                         Icon(Icons.Default.Refresh, contentDescription = updateLabel)
                                     }
                                 }
-                                IconButton(onClick = { settingsOpen = true }) {
+                                if (!searching) IconButton(onClick = { settingsOpen = true }) {
                                     Icon(Icons.Default.Settings, contentDescription = ui("设置"))
                                 }
                             }
@@ -429,25 +466,40 @@ class MainActivity : ComponentActivity() {
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                     if (!settingsOpen) {
-                        CatalogHome(
-                            apps = apps, updatableApps = updatableApps, busy = downloadBusy,
-                            metadata = metadata, installed = installed,
-                            refreshing = catalogBusy, onRefresh = { refreshCatalog(true, fromHome = true) },
-                            announcement = announcement?.takeUnless { it.id == dismissedAnnouncement },
-                            onHideAnnouncement = {
-                                dismissedAnnouncement = announcement?.id.orEmpty()
-                                prefs.edit().putString("hiddenAnnouncement", dismissedAnnouncement).apply()
-                            },
-                            onInstall = ::installDownloaded,
-                            onVisible = { app ->
-                                if (app.repository.isNotBlank() && seenMetadata.add(app.catalogId to app.logoPath)) {
-                                    val changed = metadata[app.catalogId]?.logoPath != app.logoPath
-                                    loadMetadata(app, force = changed)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (searching) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    CatalogFilter.values().forEach { option ->
+                                        FilterChip(selected = option == filter, onClick = { filter = option },
+                                            label = { Text(if (english) option.en else option.zh) })
+                                    }
+                                    Text(if (english) "${visibleApps.size} results" else "${visibleApps.size} 项",
+                                        style = MaterialTheme.typography.labelMedium)
                                 }
-                            },
-                            onDetails = { detailName = it.name },
-                            onDownload = { startDownload(it, false) }
-                        )
+                            }
+                            CatalogHome(
+                                searching = searching, searchKey = filter.name + query,
+                                apps = visibleApps, updatableApps = visibleUpdates, busy = downloadBusy,
+                                metadata = metadata, installed = installed,
+                                refreshing = catalogBusy, onRefresh = { refreshCatalog(true, fromHome = true) },
+                                announcement = announcement?.takeUnless { it.id == dismissedAnnouncement },
+                                onHideAnnouncement = {
+                                    dismissedAnnouncement = announcement?.id.orEmpty()
+                                    prefs.edit().putString("hiddenAnnouncement", dismissedAnnouncement).apply()
+                                },
+                                onInstall = ::installDownloaded,
+                                onVisible = { app ->
+                                    if (app.repository.isNotBlank() && seenMetadata.add(app.catalogId to app.logoPath)) {
+                                        val changed = metadata[app.catalogId]?.logoPath != app.logoPath
+                                        loadMetadata(app, force = changed)
+                                    }
+                                },
+                                onDetails = { detailName = it.name },
+                                onDownload = { startDownload(it, false) }
+                            )
+                        }
                     } else {
                         SettingsPage(
                             downloadSettingsOpen = downloadSettingsOpen,

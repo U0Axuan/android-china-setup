@@ -7,6 +7,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
+        <!-- Match launchable apps added to the online catalog after this build. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <package android:name="com.open_library.app"/>
         <package android:name="com.github.zly2006.zhplus.lite"/>
         <package android:name="com.aliothmoon.maameow"/>
