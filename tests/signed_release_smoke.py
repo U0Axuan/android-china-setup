@@ -114,7 +114,7 @@ try:
     if deployed.exists():
         counts.add(sum(not app.get("delistedReason") for app in json.loads(deployed.read_text())))
     check("Catalog count shown", any(elements(root, f"{n} 个项目") for n in counts))
-    check("Settings accessible from top right",bool(elements(root,"设置")))
+    check("Settings accessible from top right",any(n.get("content-desc") == "设置" for n in root.iter("node")))
     check("No old bottom navigation",not elements(root,"测速") and
           not elements(root,"关于"))
     screenshot("01_release_home")
@@ -125,7 +125,7 @@ try:
         root=dump("settings-attempt-"+str(attempt))
         if elements(root,"刷新应用目录") and elements(root,"进入下载与测速"):
             break
-        setting=elements(root,"设置")
+        setting=[n for n in root.iter("node") if n.get("content-desc") == "设置"]
         if not setting:
             time.sleep(2)
             continue
@@ -181,7 +181,7 @@ try:
 
     # Exercise the real release downloader, including its APK parsing and
     # official checksum validation. Do not install the third-party application.
-    tap(find("设置"))
+    tap(find("设置", exact=True))
     tap(find("进入下载与测速"))
     tap(find("GitHub 官方直连"))
     tap(find("返回设置"))
