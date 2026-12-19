@@ -435,5 +435,17 @@
     "packageName": "com.aliothmoon.maameow",
     "releaseVersion": "v0.29.1",
     "preferredApkRegex": "^MaaMeow-v[0-9.]+-(?:arm64-v8a|x64|universal)\\.apk$"
+  },
+  {
+    "name": "Goofish Lite",
+    "category": "日常与效率",
+    "summary": "非官方闲鱼轻客户端，支持浏览商品、搜索、收藏和消息。",
+    "readmeSnapshot": "支持 Android 11 及以上版本，手机可独立运行。扫码登录需在闲鱼官方 App 内确认，支付、退款和担保交易请使用官方 App。",
+    "homepage": "https://github.com/U0Axuan/goofish-lite",
+    "readmeUrl": "https://github.com/U0Axuan/goofish-lite#readme",
+    "repository": "U0Axuan/goofish-lite",
+    "packageName": "io.github.u0axuan.goofishlite",
+    "releaseVersion": "v0.5.5",
+    "preferredApkRegex": "^Goofish-Lite-v[0-9]+\\.[0-9]+\\.[0-9]+\\.apk$"
   }
 ]
