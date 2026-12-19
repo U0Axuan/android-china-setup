@@ -12,7 +12,6 @@ private val offlineLicenses = mapOf(
     "cyqawa/yunx" to "AGPL-3.0",
     "droid-deck/droiddeck" to "GPL-3.0",
     "eynnzerr/telemetrycleaner" to "MIT",
-    "feeluown/fuoevolve" to "GPL-3.0",
     "gkd-kit/gkd" to "GPL-3.0",
     "hmascs/ksuroot" to "Apache-2.0",
     "huamurui/zhihu-minus-minus" to "GPL-3.0",

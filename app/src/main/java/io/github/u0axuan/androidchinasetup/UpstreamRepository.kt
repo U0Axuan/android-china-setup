@@ -86,7 +86,7 @@ class UpstreamRepository(private val context: Context) {
             }
             val tag = release.optString("tag_name").removePrefix("android-mobile-").takeIf { matches && it.length in 1..80 }.orEmpty()
             require(tag.isNotBlank())
-            tag to release.optString("published_at")
+            apkVersionForTag(repo, tag) to release.optString("published_at")
         }.getOrNull()
         val meta = runCatching { getJson("https://api.github.com/repos/$repo") }.getOrNull()
         val branch = meta?.optString("default_branch", "main")?.takeIf {
@@ -138,3 +138,10 @@ internal fun UpstreamInfo.withCatalogVersion(snapshot: String): UpstreamInfo {
 
 internal fun refreshTargets(apps: List<CatalogApp>, installed: Set<String>, visible: Set<String>) =
     apps.filter { it.repository.isNotBlank() && (it.catalogId in visible || it.packageName in installed) }
+
+// Only translate releases whose package version was verified in the signed APK.
+internal fun apkVersionForTag(repo: String, tag: String): String = when (repo to tag) {
+    "xiaozhuhou233/qplayer-next" to "v2026.11.02" -> "0.1.0-md3e"
+    "iisu-network/iiSU" to "0.0.7.5" -> "0.1.6.1"
+    else -> tag
+}

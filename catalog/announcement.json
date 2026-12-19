@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.0",
+  "id": "v0.9.1",
   "active": true,
-  "zh": "v0.9.0 新增目录搜索、安装状态筛选和按筛选结果批量更新，改善新上架应用识别。",
-  "en": "v0.9.0 adds catalog search, installation filters and bulk updates for matching apps, and improves detection of newly listed apps.",
+  "zh": "v0.9.1 长公告自动滚动，点击可查看全文。优化设置页布局，修复应用版本刷新滞后，内置目录更新至 42 个条目。",
+  "en": "v0.9.1 scrolls long announcements. Tap to read the full message. Updated settings, fixed stale app versions and refreshed all 42 catalog entries.",
   "history": [
+    {
+      "id": "v0.9.0",
+      "zh": "v0.9.0 新增目录搜索、安装状态筛选和按筛选结果批量更新，改善新上架应用识别。",
+      "en": "v0.9.0 adds catalog search, installation filters and bulk updates for matching apps, and improves detection of newly listed apps."
+    },
     {
       "id": "v0.8.12",
       "zh": "v0.8.12 Via 仅提供全球版，F-Droid 新增 GitLab 项目和官网安装包入口。",

@@ -29,7 +29,6 @@
         <package android:name="com.droiddeck.launcher"/>
         <package android:name="com.pilipala.marcomovie"/>
         <package android:name="com.neoruaa.meilox"/>
-        <package android:name="org.feeluown.mobile"/>
         <package android:name="com.follow.clash"/>
         <package android:name="org.localsend.localsend_app"/>
         <package android:name="com.yunx.app"/>
@@ -46,6 +45,14 @@
             <data android:scheme="https"/>
         </intent>
         <package android:name="io.github.u0axuan.goofishlite"/>
+        <package android:name="top.nkbe.npatch"/>
+        <package android:name="com.sukisu.nova"/>
+        <package android:name="xyz.siwane.shizucorefetch"/>
+        <package android:name="com.iisulauncher"/>
+        <package android:name="com.md3music.md3music"/>
+        <package android:name="org.force9.starboard"/>
+        <package android:name="com.yuki.yukihub"/>
+        <package android:name="dev.t1m3.qplayer.md3e"/>
     </queries>
     <application android:label="Android China Setup"
         android:icon="@mipmap/ic_launcher"

@@ -3,6 +3,7 @@ package io.github.u0axuan.androidchinasetup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ data class SettingsUiState(
 )
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun SettingsPage(
     downloadSettingsOpen: Boolean,
     setDownloadSettingsOpen: (Boolean) -> Unit,
@@ -70,14 +73,18 @@ fun SettingsPage(
     var customName by rememberSaveable { mutableStateOf("") }
     var customPrefix by rememberSaveable { mutableStateOf("") }
     var addNotice by remember { mutableStateOf("") }
-    val available = DownloadSources.presets + model.customSources
+    val presets = DownloadSources.presets
+    val available = remember(presets, model.customSources) { presets + model.customSources }
+    val mainState = rememberLazyListState()
+    val downloadState = rememberLazyListState()
     val newer = model.newVersion?.takeIf {
         SelfUpdater.isNewer(it.version, model.version)
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth().imePadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
+        state = if (downloadSettingsOpen) downloadState else mainState,
+        modifier = Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth().imePadding(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp,
             bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -92,7 +99,7 @@ fun SettingsPage(
         if (!downloadSettingsOpen) {
         item(key = "language") {
             SettingsPanel(ui("界面语言")) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !english, onClick = { setEnglish(false) }, label = { Text("简体中文") })
                     FilterChip(selected = english, onClick = { setEnglish(true) }, label = { Text("English") })
                 }
@@ -102,7 +109,7 @@ fun SettingsPage(
             SettingsPanel(ui("应用目录")) {
                 Text(if (english) "${model.catalogCount} open-source apps" else "已收录 ${model.catalogCount} 个开源项目",
                     style = MaterialTheme.typography.bodyMedium)
-                Text(ui(model.catalogStatus),
+                if (model.catalogStatus.isNotBlank()) Text(ui(model.catalogStatus),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = refreshCatalog, enabled = !model.catalogBusy,
@@ -149,7 +156,7 @@ fun SettingsPage(
                 ) {
                     Text(if (model.speedBusy) ui("正在测速…") else ui("开始测速"))
                 }
-                Text(ui(model.speedText),
+                if (model.speedText.isNotBlank()) Text(ui(model.speedText),
                     style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -165,7 +172,7 @@ fun SettingsPage(
                     Switch(checked = model.proxyEnabled, onCheckedChange = setProxy)
                 }
                 if (model.proxyEnabled) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = model.proxyType == "HTTP",
                             onClick = { setProxyType("HTTP") }, label = { Text("HTTP") })
                         FilterChip(selected = model.proxyType == "SOCKS5",
@@ -261,7 +268,7 @@ fun SettingsPage(
                 Text(ui("Android 11+ · Material 3 · 开源项目索引"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(ui(model.updateText), style = MaterialTheme.typography.bodySmall)
+                if (model.updateText.isNotBlank()) Text(ui(model.updateText), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = checkUpdate, enabled = !model.updateBusy,
                     modifier = Modifier.fillMaxWidth()) {
                     Text(if (model.updateBusy) ui("正在检查…") else ui("检查更新"))
@@ -315,12 +322,12 @@ private fun SettingsPanel(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             content = {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 content()
@@ -354,13 +361,13 @@ private fun MirrorItem(
             Column(Modifier.weight(1f).sizeIn(minHeight = 48.dp)
                 .clickable(onClickLabel = "选择下载源：" + name, onClick = onSelect),
                 verticalArrangement = Arrangement.Center) {
-                Text(name, style = MaterialTheme.typography.titleSmall)
+                Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(address, style = MaterialTheme.typography.bodySmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = secondaryForeground)
             }
             if (result != null) {
-                Column(horizontalAlignment = Alignment.End) {
+                Column(Modifier.padding(start = 6.dp).widthIn(max = 100.dp), horizontalAlignment = Alignment.End) {
                     Text(if (result.latencyMs == null) ui("不可用")
                          else result.latencyMs.toString() + " ms",
                         style = MaterialTheme.typography.labelMedium)
@@ -372,9 +379,9 @@ private fun MirrorItem(
                 }
             }
             if (onDelete != null) {
-                TextButton(onClick = onDelete,
-                    colors = ButtonDefaults.textButtonColors(contentColor = foreground),
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Text(ui("删除")) }
+                IconButton(onClick = onDelete) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Delete, contentDescription = ui("删除"))
+                }
             }
         }
     }

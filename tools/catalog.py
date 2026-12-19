@@ -20,7 +20,7 @@ CATEGORIES = (
     "应用与文件", "系统与调试", "高级与 Root",
 )
 REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
-HIGH_RISK = {"GhostLock", "DirtyFrag", "KSuRoot"}
+HIGH_RISK = {"GhostLock", "DirtyFrag", "KSuRoot", "HelpRoot", "SukiSU Nova"}
 ALLOWED = {
     "name", "category", "summary", "readmeSnapshot", "homepage",
     "readmeUrl", "repository", "notice", "risk", "downloadMode",

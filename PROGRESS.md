@@ -76,3 +76,11 @@ PR #24 功能提交通过构建、模拟器和后台下载回归。版本码 25�
 ## 2026-12-19 版本刷新修复
 
 #25 已更新线上 Goofish Lite，核验 APK 版本、包名及 SHA-256。客户端统一列表、详情及批量更新的版本选择，失败不写成功时间。新增 ReleaseRefreshTest，构建与模拟器结果见修复 PR。
+
+## 2026-12-19 目录与界面
+
+#27 已发布在线目录，QPlayer Next 采用 xiaozhuhou233 分支，SukiSU Nova 仅展示项目，HelpRoot 仅有风险说明。MD3Music 限定 ARM64 标准手机版。内置目录同步并声明包可见性。iiSU 与 QPlayer Next 的已核验标签映射至实际 APK 版本号。目录、变更校验和工具自测通过。Android 测试见公告与设置 PR，未实测帧率。
+
+## v0.9.1 发布准备
+
+PR #28 四项 CI 最终通过，版本码 26。正式包验证和发布记录见 Publish Signed Android v0.9.1。
