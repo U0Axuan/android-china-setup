@@ -26,7 +26,17 @@ object DownloadSources {
         MirrorSource("ghfast", "GHFast", "https://ghfast.top"),
         MirrorSource("gh-proxy", "GH-Proxy", "https://gh-proxy.com"),
         MirrorSource("llkk", "LLKK", "https://gh.llkk.cc"),
-        MirrorSource("ghproxy-net", "GHProxy.net", "https://ghproxy.net")
+        MirrorSource("ghproxy-net", "GHProxy.net", "https://ghproxy.net"),
+        MirrorSource("ghproxy-org", "GH-Proxy.org", "https://gh-proxy.org"),
+        MirrorSource("dpik", "DPIK", "https://gh.dpik.top"),
+        MirrorSource("ednovas", "EdNovas", "https://github.ednovas.xyz"),
+        MirrorSource("monkeyray", "MonkeyRay", "https://ghproxy.monkeyray.net"),
+        MirrorSource("geekertao", "GeekerTao", "https://ghfile.geekertao.top"),
+        MirrorSource("yylx", "YYLX", "https://git.yylx.win"),
+        MirrorSource("gitwarp", "GitWarp", "https://proxy.gitwarp.top"),
+        MirrorSource("glowp", "GlowP", "https://hub.glowp.xyz"),
+        MirrorSource("ghproxy-cdn", "GH-Proxy·CDN", "https://cdn.gh-proxy.org"),
+        MirrorSource("ghproxy-edge", "GH-Proxy·EdgeOne", "https://edgeone.gh-proxy.org")
     )
 
     @Volatile private var onlinePresets: List<MirrorSource> = emptyList()
@@ -35,8 +45,10 @@ object DownloadSources {
     fun setCuratedPresets(updated: List<MirrorSource>) {
         val valid = updated.filter { it.id.matches(Regex("[a-z0-9-]{2,35}")) &&
             it.name.length in 2..45 && validPrefix(it.prefix) != null }
-            .distinctBy { it.id }.take(20)
-        if (valid.isNotEmpty()) onlinePresets = valid
+            .filterNot { it.id in setOf(AUTO, OFFICIAL) || it.id.startsWith("custom-") }
+            .distinctBy { it.id }.distinctBy { validPrefix(it.prefix) }.take(20)
+        // Older installations may still have the four-entry registry cached.
+        if (valid.size >= 10) onlinePresets = valid
     }
 
     fun validPrefix(raw: String): String? {

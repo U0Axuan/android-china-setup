@@ -147,7 +147,8 @@ fun SettingsPage(
         if (downloadSettingsOpen) {
         item(key = "speed-card") {
             SettingsPanel(ui("下载加速与测速")) {
-                Text(ui("测速从 GitHub Release 读取样本，显示连接延迟及约 128 KB 采样速率。"),
+                Text(if (english) "${presets.size} mirrors · Checks use GitHub API or Releases. Speed tests measure APK downloads."
+                    else "${presets.size} 条镜像线路 · 测速检测 APK 下载，版本检查使用 GitHub API 或官方发布页。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(

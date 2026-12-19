@@ -7,7 +7,17 @@
     "ghfast",
     "gh-proxy",
     "llkk",
-    "ghproxy-net"
+    "ghproxy-net",
+    "ghproxy-org",
+    "dpik",
+    "ednovas",
+    "monkeyray",
+    "geekertao",
+    "yylx",
+    "gitwarp",
+    "glowp",
+    "ghproxy-cdn",
+    "ghproxy-edge"
   ],
   "customSourcesSupported": true,
   "proxyDefaultEnabled": false,
