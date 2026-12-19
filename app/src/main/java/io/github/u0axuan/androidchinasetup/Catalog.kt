@@ -157,8 +157,10 @@ object Catalog {
                 (app.name !in highRiskNames || app.risk == "high")
         }) { "清单字段或 URL 不符合安全约束" }
         // Legacy caches may contain an ambiguous entry from before the split.
+        // Pre-correction caches can still contain the unrelated Compose fork.
         val identified = result.filterNot {
-            it.repository.equals("zhihu-plus/android", ignoreCase = true) && it.edition.isBlank()
+            it.repository.equals("xiaozhuhou233/qplayer-next", ignoreCase = true) ||
+                it.repository.equals("zhihu-plus/android", ignoreCase = true) && it.edition.isBlank()
         }
         require(identified.all {
             it.delistedReason.length <= 200 &&

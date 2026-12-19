@@ -84,3 +84,7 @@ PR #24 功能提交通过构建、模拟器和后台下载回归。版本码 25�
 ## v0.9.1 发布准备
 
 PR #28 四项 CI 最终通过，版本码 26。正式包验证和发布记录见 Publish Signed Android v0.9.1。
+
+## QPlayer 来源更正
+
+在线目录 #29 已切换到 TIMER-err/qplayer v3.3.0，包名 dev.t1m3.qplayer，正式 APK 摘要已核验。同步内置目录、移除旧分支标签映射，阻止旧缓存恢复 QPlayer Next。v0.9.1 需联网刷新目录。

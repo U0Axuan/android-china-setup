@@ -85,7 +85,7 @@ try:
         adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-c")
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
-    tap(find("设置"))
+    tap(find("设置", exact=True))
     tap(find("进入下载与测速"))
     tap(find("GitHub 官方直连"))
     tap(find("返回设置"))

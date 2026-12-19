@@ -6,11 +6,11 @@ import java.io.File
 
 class CatalogDecemberTest {
     @Test fun releasedVersionsMatchInstalledApks() {
-        assertEquals("已是最新版", AppVersions("0.1.0-md3e",
-            apkVersionForTag("xiaozhuhou233/qplayer-next", "v2026.11.02")).action)
+        assertEquals("已是最新版", AppVersions("3.3.0",
+            apkVersionForTag("TIMER-err/qplayer", "v3.3.0")).action)
         assertEquals("已是最新版", AppVersions("0.1.6.1",
             apkVersionForTag("iisu-network/iiSU", "0.0.7.5")).action)
-        assertEquals("v2027.01.01", apkVersionForTag("xiaozhuhou233/qplayer-next", "v2027.01.01"))
+        assertEquals("v2027.01.01", apkVersionForTag("TIMER-err/qplayer", "v2027.01.01"))
     }
 
     @Test fun catalogSelectsCorrectVariants() {
@@ -18,7 +18,14 @@ class CatalogDecemberTest {
         assertFalse("FuoEvolve" in apps)
         assertFalse(apps.getValue("HelpRoot").canDownload)
         assertFalse(apps.getValue("SukiSU Nova").canDownload)
-        assertEquals("dev.t1m3.qplayer.md3e", apps.getValue("QPlayer Next").packageName)
+        assertFalse("QPlayer Next" in apps)
+        val qplayer = apps.getValue("QPlayer")
+        assertEquals("TIMER-err/qplayer", qplayer.repository)
+        assertEquals("dev.t1m3.qplayer", qplayer.packageName)
+        assertEquals("https://github.com/TIMER-err/qplayer", qplayer.homepage)
+        val qSelector = Regex(qplayer.apkSelector)
+        assertTrue(qSelector.matches("QPlayer-3.3.0-android-universal.apk"))
+        assertFalse(qSelector.matches("QPlayer-Dynamic-Cover-Mask-release.apk"))
         val selector = Regex(apps.getValue("MD3Music").apkSelector)
         assertTrue(selector.matches("MD3Music-6.5.0-standard-arm64-v8a.apk"))
         assertFalse(selector.matches("MD3Music-6.5.0-tv-arm64-v8a.apk"))

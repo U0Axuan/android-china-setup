@@ -52,7 +52,7 @@
         <package android:name="com.md3music.md3music"/>
         <package android:name="org.force9.starboard"/>
         <package android:name="com.yuki.yukihub"/>
-        <package android:name="dev.t1m3.qplayer.md3e"/>
+        <package android:name="dev.t1m3.qplayer"/>
     </queries>
     <application android:label="Android China Setup"
         android:icon="@mipmap/ic_launcher"
