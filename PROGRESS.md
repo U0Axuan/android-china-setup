@@ -68,3 +68,7 @@ PR #22 功能提交通过四项 CI 检查，目录校验和自测复核通过。
 ## 2026-12-19 v0.9.0 开发
 
 从 #23 合并提交开始。CatalogSearch、MainActivity 和 CatalogUi 实现搜索、状态筛选与批量更新范围限制。Manifest 补充 MAIN/LAUNCHER 查询。已增加搜索单测和模拟器检验，覆盖 Goofish Lite 缺席及安装旧版本。未添加全量包查询权限。自动化结果见对应 PR。
+
+## v0.9.0 正式版准备
+
+PR #24 功能提交通过构建、模拟器和后台下载回归。版本码 25，正式包验证和发布结果见 Publish Signed Android v0.9.0。

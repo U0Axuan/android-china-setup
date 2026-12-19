@@ -1,9 +1,14 @@
 {
-  "id": "v0.8.12",
+  "id": "v0.9.0",
   "active": true,
-  "zh": "v0.8.12 Via 仅提供全球版，F-Droid 新增 GitLab 项目和官网安装包入口。",
-  "en": "v0.8.12 links only to Via Global and adds the F-Droid GitLab project and official APK.",
+  "zh": "v0.9.0 新增目录搜索、安装状态筛选和按筛选结果批量更新，改善新上架应用识别。",
+  "en": "v0.9.0 adds catalog search, installation filters and bulk updates for matching apps, and improves detection of newly listed apps.",
   "history": [
+    {
+      "id": "v0.8.12",
+      "zh": "v0.8.12 Via 仅提供全球版，F-Droid 新增 GitLab 项目和官网安装包入口。",
+      "en": "v0.8.12 links only to Via Global and adds the F-Droid GitLab project and official APK."
+    },
     {
       "id": "v0.8.11",
       "zh": "v0.8.11 应用列表和详情页新增本机及已校验 APK 图标，展示最新 Android 版本的发布日期。",
