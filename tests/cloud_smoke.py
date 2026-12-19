@@ -175,6 +175,14 @@ try:
     assert_check("No app checkbox",not any(n.attrib.get("class")==
         "android.widget.CheckBox" for n in root.iter("node")))
     shot("01_category_home")
+    click("搜索应用", True)
+    find("退出搜索", True, attempts=2)
+    adb("shell", "input", "text", "goofish")
+    assert_check("Search by name", find("Goofish Lite", True, attempts=3) is not None)
+    click("已安装", True)
+    assert_check("Filter excludes absent package", find("没有匹配的应用", attempts=3) is not None)
+    click("退出搜索", True)
+    find("精选 Android 开源应用", True, attempts=3)
 
     header = dump("home_toolbar")
     update_button = matches(header, "一键更新", True)[0]

@@ -74,6 +74,7 @@ fun AndroidChinaTheme(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogHome(
+    searching: Boolean, searchKey: String,
     apps: List<CatalogApp>, updatableApps: List<CatalogApp>, busy: Boolean,
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
     refreshing: Boolean, onRefresh: () -> Unit,
@@ -85,14 +86,22 @@ fun CatalogHome(
         val regular = Catalog.grouped(apps.filterNot { it.catalogId in updatableIds })
         if (updatableApps.isEmpty()) regular else listOf("可更新应用" to updatableApps) + regular
     }
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(searching, searchKey) {
+        if (searching) state.scrollToItem(0)
+    }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh,
         modifier = Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = state, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item(key = "intro", contentType = "intro") {
+            if (searching && apps.isEmpty()) item(key = "empty") {
+                Text(if (LocalEnglish.current) "No matches. Try another keyword or filter." else "没有匹配的应用，试试其他关键词或筛选条件。",
+                    Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!searching) item(key = "intro", contentType = "intro") {
                 Column(Modifier.padding(bottom = 6.dp)) {
                     Text(ui("精选 Android 开源应用"), style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold)
@@ -101,7 +110,7 @@ fun CatalogHome(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            announcement?.let { notice ->
+            if (!searching) announcement?.let { notice ->
                 item(key = "announcement") {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {

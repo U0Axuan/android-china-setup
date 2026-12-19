@@ -64,3 +64,7 @@ PR #22 功能提交通过四项 CI 检查，目录校验和自测复核通过。
 ## 2026-12-19 Goofish Lite
 
 已核验 v0.5.5 正式 APK，包名 io.github.u0axuan.goofishlite，SHA-256 与 GitHub Release 一致。选择器只匹配正式版 APK。在线目录合并后可刷新，新增 queries 随下版客户端生效。
+
+## 2026-12-19 v0.9.0 开发
+
+从 #23 合并提交开始。CatalogSearch、MainActivity 和 CatalogUi 实现搜索、状态筛选与批量更新范围限制。Manifest 补充 MAIN/LAUNCHER 查询。已增加搜索单测和模拟器检验，覆盖 Goofish Lite 缺席及安装旧版本。未添加全量包查询权限。自动化结果见对应 PR。
