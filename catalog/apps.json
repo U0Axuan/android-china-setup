@@ -499,7 +499,7 @@
     "readmeUrl": "https://github.com/iisu-network/iiSU#readme",
     "repository": "iisu-network/iiSU",
     "packageName": "com.iisulauncher",
-    "releaseVersion": "0.0.7.5",
+    "releaseVersion": "0.1.6.1",
     "preferredApkRegex": "^iiSU-Alpha-[0-9.]+\\.apk$",
     "notice": "Alpha 版，发行标签与 APK 内版本号不同。",
     "risk": "caution"
@@ -543,16 +543,16 @@
     "preferredApkRegex": "^YukiHub_[0-9.]+\\.apk$"
   },
   {
-    "name": "QPlayer",
+    "name": "QPlayer Next",
     "category": "游戏与影音",
-    "summary": "跨平台音乐播放器，收录 Android 通用版。",
-    "readmeSnapshot": "基于 QML4J 的音乐播放器。本条跟踪 TIMER-err/qplayer 的 Android 通用安装包，独立于 QPlayer Next。",
-    "homepage": "https://github.com/TIMER-err/qplayer",
-    "readmeUrl": "https://github.com/TIMER-err/qplayer#readme",
-    "repository": "TIMER-err/qplayer",
-    "packageName": "dev.t1m3.qplayer",
-    "releaseVersion": "v3.3.0",
-    "preferredApkRegex": "^QPlayer-[0-9.]+-android-universal\\.apk$"
+    "summary": "采用 Jetpack Compose 和 Material 3 Expressive 的 Android 音乐播放器。",
+    "readmeSnapshot": "来自 xiaozhuhou233/qplayer-next，支持歌词及 MV 播放。该版本与 QPlayer 跨平台版的包名不同。",
+    "homepage": "https://github.com/xiaozhuhou233/qplayer-next",
+    "readmeUrl": "https://github.com/xiaozhuhou233/qplayer-next#readme",
+    "repository": "xiaozhuhou233/qplayer-next",
+    "packageName": "dev.t1m3.qplayer.md3e",
+    "releaseVersion": "0.1.0-md3e",
+    "preferredApkRegex": "^QPlayer-Dynamic-Cover-Mask-release\\.apk$"
   },
   {
     "name": "HelpRoot",
