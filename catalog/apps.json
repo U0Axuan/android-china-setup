@@ -543,6 +543,18 @@
     "preferredApkRegex": "^YukiHub_[0-9.]+\\.apk$"
   },
   {
+    "name": "QPlayer",
+    "category": "游戏与影音",
+    "summary": "基于 QML4J 的跨平台音乐播放器，收录 Android 通用版。",
+    "readmeSnapshot": "来自 TIMER-err/qplayer。Android 通用版与 QPlayer Next 的包名不同，两者独立安装和更新。",
+    "homepage": "https://github.com/TIMER-err/qplayer",
+    "readmeUrl": "https://github.com/TIMER-err/qplayer#readme",
+    "repository": "TIMER-err/qplayer",
+    "packageName": "dev.t1m3.qplayer",
+    "releaseVersion": "v3.3.0",
+    "preferredApkRegex": "^QPlayer-[0-9]+\\.[0-9]+\\.[0-9]+-android-universal\\.apk$"
+  },
+  {
     "name": "QPlayer Next",
     "category": "游戏与影音",
     "summary": "采用 Jetpack Compose 和 Material 3 Expressive 的 Android 音乐播放器。",
@@ -552,7 +564,8 @@
     "repository": "xiaozhuhou233/qplayer-next",
     "packageName": "dev.t1m3.qplayer.md3e",
     "releaseVersion": "0.1.0-md3e",
-    "preferredApkRegex": "^QPlayer-Dynamic-Cover-Mask-release\\.apk$"
+    "preferredApkRegex": "^QPlayer-Dynamic-Cover-Mask-release\\.apk$",
+    "delistedReason": "来源更正，改收录 TIMER-err/qplayer。两个项目包名不同，不能相互覆盖安装。"
   },
   {
     "name": "HelpRoot",
