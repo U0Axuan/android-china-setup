@@ -6,11 +6,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -114,9 +116,26 @@ fun CatalogHome(
                 item(key = "announcement") {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(notice.message(LocalEnglish.current),
-                                Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall)
+                            val message = notice.message(LocalEnglish.current)
+                            var expanded by rememberSaveable(notice.id) { mutableStateOf(false) }
+                            val readLabel = if (LocalEnglish.current) "Read announcement" else "查看完整公告"
+                            Box(Modifier.weight(1f).heightIn(min = 48.dp)
+                                .semantics { contentDescription = readLabel }
+                                .clickable(onClickLabel = readLabel) { expanded = true },
+                                contentAlignment = Alignment.CenterStart) {
+                                Text(message, Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 32.dp),
+                                    maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            if (expanded) {
+                                AlertDialog(onDismissRequest = { expanded = false },
+                                    title = { Text(ui("公告")) },
+                                    text = { SelectionContainer {
+                                        Text(message, Modifier.verticalScroll(rememberScrollState()))
+                                    } },
+                                    confirmButton = {
+                                        TextButton(onClick = { expanded = false }) { Text(ui("关闭")) }
+                                    })
+                            }
                             TextButton(onClick = onHideAnnouncement) {
                                 Text(ui("隐藏"))
                             }
@@ -280,10 +299,10 @@ internal fun AnnouncementHistoryDialog(history: List<Announcement>, dismiss: () 
         onDismissRequest = dismiss,
         title = { Text(ui("历史公告")) },
         text = {
-            Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+            LazyColumn(Modifier.heightIn(max = 400.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (history.isEmpty()) Text(ui("暂无公告"))
-                history.forEach { entry ->
+                if (history.isEmpty()) item { Text(ui("暂无公告")) }
+                items(history, key = { it.id }) { entry ->
                     Column {
                         if (entry.id.startsWith("v")) Text(entry.id, style = MaterialTheme.typography.titleSmall)
                         Text(entry.message(LocalEnglish.current))
@@ -358,7 +377,7 @@ fun CatalogDetail(
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(ui(app.category), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary)
-                        LicenseButton(app, repo, upstream?.license, openUrl)
+                        if (app.name != "HelpRoot") LicenseButton(app, repo, upstream?.license, openUrl)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CatalogIcon(app, installed, upstream)
@@ -381,7 +400,7 @@ fun CatalogDetail(
                         if (app.repository == "ppy/osu") {
                             TextButton(onClick = { onPreview(app) }, enabled = !busy) { Text(ui("下载 tachyon 预览版")) }
                         }
-                    } else if (app.risk == "high") {
+                    } else if (app.risk == "high" && app.name != "HelpRoot") {
                         Text(ui("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error)
@@ -393,11 +412,11 @@ fun CatalogDetail(
                             Text(if (LocalEnglish.current) "Download official APK" else "下载官方 APK")
                         }
                     }
-                    OutlinedButton(onClick = { openUrl(fullUrl) },
+                    if (app.name != "HelpRoot") OutlinedButton(onClick = { openUrl(fullUrl) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (via) "Google Play" else ui("阅读原项目 README 全文"))
                     }
-                    OutlinedButton(onClick = { openUrl(app.homepage) },
+                    if (app.name != "HelpRoot") OutlinedButton(onClick = { openUrl(app.homepage) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(when {
                             via -> if (LocalEnglish.current) "Download Via Global APK" else "下载 Via 全球版 APK"
@@ -411,7 +430,7 @@ fun CatalogDetail(
                         }
                     }
                     HorizontalDivider()
-                    Text(if (parts.isEmpty()) ui("README 快照") else ui("原作者 README"),
+                    Text(if (app.name == "HelpRoot") (if (LocalEnglish.current) "Risk notice" else "风险说明") else if (parts.isEmpty()) ui("README 快照") else ui("原作者 README"),
                         style = MaterialTheme.typography.titleMedium)
                     if (current != null && path != null && current.paths.size > 1) {
                         ReadmeLanguagePicker(current, path) { choice = it; reader.select(it) }

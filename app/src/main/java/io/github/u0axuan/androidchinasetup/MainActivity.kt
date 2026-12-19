@@ -240,12 +240,12 @@ class MainActivity : ComponentActivity() {
             startDownloads(listOf(request))
         }
 
-        val updatableApps = apps.filter { app ->
+        val updatableApps = remember(apps, installed, metadata) { apps.filter { app ->
             val local = installed[app.packageName]
             val latest = metadata[app.catalogId]?.version.orEmpty().ifBlank { app.releaseVersion }
             app.canDownload && local != null &&
                 AppVersions(local, latest, app.repository == "ppy/osu").canInstall
-        }
+        } }
         var searching by rememberSaveable { mutableStateOf(false) }
         var query by rememberSaveable { mutableStateOf("") }
         var filter by rememberSaveable { mutableStateOf(CatalogFilter.ALL) }
@@ -258,7 +258,7 @@ class MainActivity : ComponentActivity() {
         val visibleApps = remember(apps, query, filter, installed, updatableApps) {
             searchCatalog(apps, query, filter, installed.keys, updatableApps.mapTo(hashSetOf()) { it.catalogId })
         }
-        val visibleUpdates = updatableApps.filter { it in visibleApps }
+        val visibleUpdates = remember(updatableApps, visibleApps) { updatableApps.filter { it in visibleApps } }
         val updates = visibleUpdates.filterNot { it.catalogId in DownloadTask.pending }
         fun installDownloaded(repo: String) {
             val file = DownloadTask.pending[repo]?.file ?: return
@@ -523,7 +523,7 @@ class MainActivity : ComponentActivity() {
                                 newVersion = updateInfo,
                                 downloadBusy = downloadBusy && updateDownload,
                                 downloadStatus = if (updateDownload) downloadText else "",
-                                downloadPercent = downloadPercent,
+                                downloadPercent = if (updateDownload) downloadPercent else 0,
                                 updateReady = SelfUpdater.REPOSITORY in DownloadTask.pending
                             ),
                             announcementHidden = announcement != null && dismissedAnnouncement == announcement.id,

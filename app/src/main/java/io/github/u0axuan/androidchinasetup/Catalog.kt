@@ -68,7 +68,7 @@ object Catalog {
 
     const val MAX_CATALOG_BYTES = 256 * 1024
     private val repoPattern = Regex("""^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$""")
-    private val highRiskNames = setOf("GhostLock", "DirtyFrag", "KSuRoot")
+    private val highRiskNames = setOf("GhostLock", "DirtyFrag", "KSuRoot", "HelpRoot", "SukiSU Nova")
     /** Only checked-in upstream raster app icons; badges and README images are never guessed. */
     fun validLogoPath(path: String): Boolean =
         path.isBlank() || (path.length <= 220 &&

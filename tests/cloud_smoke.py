@@ -211,6 +211,10 @@ try:
     click("恢复首页公告", True)
     click("返回应用列表")
     assert_check("Announcement restored from settings", find("隐藏", True, attempts=4) is not None)
+    click("查看完整公告", True)
+    assert_check("Full announcement opens", find("关闭", True, attempts=3) is not None)
+    shot("announcement_expanded")
+    click("关闭", True)
 
     # Drag past the top and require a new cloud fetch result.
     dimensions = re.findall(r"\d+x\d+", adb("shell", "wm", "size").stdout)
