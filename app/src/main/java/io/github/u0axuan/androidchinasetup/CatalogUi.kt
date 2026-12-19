@@ -79,7 +79,7 @@ fun CatalogHome(
     installed: Map<String, String>, metadata: Map<String, UpstreamInfo>, onInstall: (String) -> Unit,
     refreshing: Boolean, onRefresh: () -> Unit,
     announcement: Announcement?, onHideAnnouncement: () -> Unit,
-    onVisible: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
+    onVisible: (CatalogApp) -> Unit, onHidden: (CatalogApp) -> Unit, onDetails: (CatalogApp) -> Unit, onDownload: (CatalogApp) -> Unit
 ) {
     val groups = remember(apps, updatableApps) {
         val updatableIds = updatableApps.mapTo(hashSetOf()) { it.catalogId }
@@ -140,7 +140,10 @@ fun CatalogHome(
                     }
                 }
                 items(entries, key = { it.name }, contentType = { "app" }) { app ->
-                    LaunchedEffect(app.catalogId, app.logoPath) { onVisible(app) }
+                    androidx.compose.runtime.DisposableEffect(app.catalogId, app.logoPath, app.apkSelector) {
+                        onVisible(app)
+                        onDispose { onHidden(app) }
+                    }
                     CatalogRow(app, busy, metadata[app.catalogId], installed[app.packageName], onInstall, onDetails, onDownload)
                 }
             }

@@ -110,14 +110,20 @@ class MainActivity : ComponentActivity() {
             DownloadTask.installed(applicationContext, packages.mapValues { it.value.second })
         }
         val upstream = remember { UpstreamRepository(this) }
-        var metadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
+        var cachedMetadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
             .associate { it.catalogId to upstream.cached(it.repository, it.logoPath, it.catalogId) }) }
-        val seenMetadata = remember { mutableSetOf<Pair<String, String>>() }
+        val metadata = remember(apps, cachedMetadata) {
+            apps.filter { it.repository.isNotBlank() }.associate { app ->
+                val cached = cachedMetadata[app.catalogId] ?: UpstreamInfo()
+                app.catalogId to cached.withCatalogVersion(app.releaseVersion)
+            }
+        }
+        val visibleIds = remember { mutableSetOf<String>() }
         val metadataPending = remember { mutableSetOf<String>() }
         val metadataSemaphore = remember { java.util.concurrent.Semaphore(4) }
         fun loadMetadata(app: CatalogApp, force: Boolean = false) {
             val id = app.catalogId
-            if (id.isBlank() || (!force && !upstream.isStale(id))) return
+            if (id.isBlank() || (!force && !upstream.isStale(id, app.packageName in installed))) return
             synchronized(metadataPending) {
                 if (!metadataPending.add(id)) return
             }
@@ -125,14 +131,14 @@ class MainActivity : ComponentActivity() {
                 metadataSemaphore.acquireUninterruptibly()
                 try {
                     val result = upstream.update(app.repository, app.logoPath, app.apkSelector, id)
-                    runOnUiThread { metadata = metadata + (id to result) }
+                    runOnUiThread { cachedMetadata = cachedMetadata + (id to result) }
                 } finally {
                     metadataSemaphore.release()
                     synchronized(metadataPending) { metadataPending.remove(id) }
                 }
             }.start()
         }
-        LaunchedEffect(installed, apps) {
+        LaunchedEffect(installed, apps, resumeGeneration) {
             apps.filter { it.canDownload && it.packageName in installed }
                 .forEach { loadMetadata(it) }
         }
@@ -356,6 +362,8 @@ class MainActivity : ComponentActivity() {
             catalogStatus = "正在从 GitHub 更新目录…"
             val net = network()
             if (fromHome) refreshFeedback = ""
+            if (manual) refreshTargets(apps, installed.keys, visibleIds)
+                .forEach { loadMetadata(it, force = true) }
             Thread {
                 if (manual) {
                     val latestNotice = Announcements.refresh(applicationContext)
@@ -367,8 +375,6 @@ class MainActivity : ComponentActivity() {
                         apps = result.apps
                         catalogStatus = result.message
                         if (fromHome) refreshFeedback = "云端目录已刷新"
-                        if (manual) result.apps.filter { it.packageName in installed }
-                            .forEach { loadMetadata(it, force = true) }
                         catalogBusy = false
                     }
                 } catch (e: Exception) {
@@ -491,11 +497,12 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onInstall = ::installDownloaded,
                                 onVisible = { app ->
-                                    if (app.repository.isNotBlank() && seenMetadata.add(app.catalogId to app.logoPath)) {
-                                        val changed = metadata[app.catalogId]?.logoPath != app.logoPath
-                                        loadMetadata(app, force = changed)
+                                    if (app.repository.isNotBlank()) {
+                                        visibleIds.add(app.catalogId)
+                                        loadMetadata(app, force = metadata[app.catalogId]?.logoPath != app.logoPath)
                                     }
                                 },
+                                onHidden = { visibleIds.remove(it.catalogId) },
                                 onDetails = { detailName = it.name },
                                 onDownload = { startDownload(it, false) }
                             )
