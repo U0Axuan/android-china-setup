@@ -141,7 +141,6 @@ internal fun refreshTargets(apps: List<CatalogApp>, installed: Set<String>, visi
 
 // Only translate releases whose package version was verified in the signed APK.
 internal fun apkVersionForTag(repo: String, tag: String): String = when (repo to tag) {
-    "xiaozhuhou233/qplayer-next" to "v2026.11.02" -> "0.1.0-md3e"
     "iisu-network/iiSU" to "0.0.7.5" -> "0.1.6.1"
     else -> tag
 }
