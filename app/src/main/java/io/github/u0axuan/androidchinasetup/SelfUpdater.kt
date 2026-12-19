@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class UpdateInfo(val version: String, val pageUrl: String, val notes: String, val usedReleasePage: Boolean = false)
+data class UpdateInfo(val version: String, val pageUrl: String, val notes: String, val usedReleasePage: Boolean = false, val indexed: Boolean = false)
 
 /** Release checks run on worker threads; installation always requires consent. */
 object SelfUpdater {
@@ -28,9 +28,13 @@ object SelfUpdater {
         return installed.contains("-") && !remote.contains("-")
     }
 
-    fun check(network: NetworkOptions): UpdateInfo {
+    fun check(network: NetworkOptions, context: Context): UpdateInfo {
         val proxy = network.connectionProxy()
-        return checkOfficial { address ->
+        return checkOfficial(backup = {
+            val tag = SignedIndex.release(context, network, REPOSITORY, false, null).getString("tag_name")
+            require(releaseTag.matches(tag))
+            UpdateInfo(tag, RELEASE_URL, "", indexed = true)
+        }) { address ->
             (address.openConnection(proxy) as HttpURLConnection).apply {
                 connectTimeout = 6500
                 readTimeout = 8000
@@ -43,8 +47,8 @@ object SelfUpdater {
 
     private val releaseTag = Regex("""v\d{1,9}(?:\.\d{1,9}){1,3}""")
 
-    internal fun checkOfficial(open: (URL) -> HttpURLConnection): UpdateInfo {
-        return officialLookup(api = {
+    internal fun checkOfficial(backup: (() -> UpdateInfo)? = null, open: (URL) -> HttpURLConnection): UpdateInfo {
+        return officialLookup(backup = backup, api = {
             val conn = open(URL("https://api.github.com/repos/$REPOSITORY/releases/latest"))
             try {
                 conn.setRequestProperty("Accept", "application/vnd.github+json")

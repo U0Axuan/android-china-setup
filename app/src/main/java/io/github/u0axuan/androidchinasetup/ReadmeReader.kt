@@ -10,11 +10,16 @@ import java.net.URL
 
 internal data class ReadmeIndex(val original: String, val paths: List<String>, val ref: String, val originalTag: String?)
 
-internal class ReadmeReader(context: Context, private val repo: String) {
+internal class ReadmeReader(private val context: Context, private val repo: String) {
     private val prefs = context.getSharedPreferences("readme-languages-v1", Context.MODE_PRIVATE)
     private val key = "$repo/"
+    private fun network(): NetworkOptions {
+        val p = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+        return NetworkOptions(p.getBoolean("proxyEnabled",false), p.getString("proxyType","HTTP") ?: "HTTP",
+            p.getString("proxyHost","").orEmpty().trim(), p.getString("proxyPort","")?.toIntOrNull() ?: 0)
+    }
     private fun request(url: String, limit: Int): String {
-        val conn = URL(url).openConnection() as HttpURLConnection
+        val conn = URL(url).openConnection(network().connectionProxy()) as HttpURLConnection
         try {
             conn.connectTimeout = 5000
             conn.readTimeout = 7000
@@ -47,7 +52,8 @@ internal class ReadmeReader(context: Context, private val repo: String) {
         if (cached != null && System.currentTimeMillis() - prefs.getLong(key + ":time", 0) in 0L..86_400_000L) return cached
         require(repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")))
         val base = "https://api.github.com/repos/$repo"
-        val entry = JSONObject(request("$base/readme", 1_000_000))
+        val entry = officialLookup(api = { JSONObject(request("$base/readme", 1_000_000)) },
+            web = { SignedIndex.readme(context, network(), repo) })
         val original = entry.getString("path")
         val raw = entry.getString("download_url")
         val prefix = "https://raw.githubusercontent.com/$repo/"

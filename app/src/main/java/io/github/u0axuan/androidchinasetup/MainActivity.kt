@@ -320,16 +320,19 @@ class MainActivity : ComponentActivity() {
             val net = network()
             Thread {
                 try {
-                    val info = SelfUpdater.check(net)
+                    val info = SelfUpdater.check(net, applicationContext)
                     runOnUiThread {
                         updateInfo = info
                         updateStatus = when {
                             SelfUpdater.isNewer(info.version, version) ->
                                 "发现新版本 " + info.version
+                            info.indexed -> if (english) "Signed index: " + info.version else "签名清单版本 " + info.version
                             version.contains("-dev") ->
                                 "当前为开发版 " + version + "；公开版 " + info.version
                             else -> "已是最新版本（" + version + "）"
-                        } + if (info.usedReleasePage) {
+                        } + if (info.indexed && SelfUpdater.isNewer(info.version, version)) {
+                            if (english) " · Signed index" else " · 签名清单"
+                        } else if (info.usedReleasePage) {
                             if (english) " · GitHub Releases" else " · 已通过官方发布页核对"
                         } else ""
                         updateBusy = false

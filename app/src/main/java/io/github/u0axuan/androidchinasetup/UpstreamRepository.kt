@@ -88,7 +88,10 @@ class UpstreamRepository(private val context: Context) {
             require(tag.isNotBlank())
             apkVersionForTag(repo, tag) to release.optString("published_at")
         }.getOrNull()
-        val meta = runCatching { getJson("https://api.github.com/repos/$repo", options) }.getOrNull()
+        val meta = runCatching {
+            officialLookup(api = { getJson("https://api.github.com/repos/$repo", options) },
+                web = { SignedIndex.item(context, options, repo).getJSONObject("meta") })
+        }.getOrNull()
         val branch = meta?.optString("default_branch", "main")?.takeIf {
             it.matches(Regex("""[A-Za-z0-9_./-]+""")) && !it.contains("..")
         } ?: "main"

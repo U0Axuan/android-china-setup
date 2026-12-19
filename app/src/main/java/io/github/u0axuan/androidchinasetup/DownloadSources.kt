@@ -95,10 +95,16 @@ object DownloadSources {
         if (selection.selectedId == OFFICIAL || !validatedDigest(asset))
             return listOf(official)
 
+        return verifiedRoutes(asset.url, selection)
+    }
+
+    internal fun verifiedRoutes(url: String, selection: SourceSelection): List<SourceChoice> {
+        val official = SourceChoice("GitHub 官方", url, OFFICIAL)
+        if (selection.selectedId == OFFICIAL) return listOf(official)
         val all = presets + uniqueCustomSources(selection.customs)
         val mirrors = all.mapNotNull { source ->
             val prefix = validPrefix(source.prefix) ?: return@mapNotNull null
-            SourceChoice(source.name, prefix + "/" + asset.url, source.id)
+            SourceChoice(source.name, prefix + "/" + url, source.id)
         }
         return when (selection.selectedId) {
             AUTO -> mirrors + official

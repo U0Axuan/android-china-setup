@@ -201,9 +201,9 @@
     "category": "网络与连接",
     "summary": "跨平台网络代理客户端，方便管理个人网络配置。",
     "readmeSnapshot": "FlClash 是 Flutter 实现的网络客户端，可按用户配置管理代理连接；本应用不会自动开启 VPN，也不会把 FlClash 作为下载前置依赖。",
-    "homepage": "https://github.com/chen08209/FlClash",
-    "readmeUrl": "https://github.com/chen08209/FlClash#readme",
-    "repository": "chen08209/FlClash",
+    "homepage": "https://github.com/concord-net/FlClash",
+    "readmeUrl": "https://github.com/concord-net/FlClash#readme",
+    "repository": "concord-net/FlClash",
     "packageName": "com.follow.clash"
   },
   {

@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.9.1** 长公告自动滚动，点击可看全文。优化设置页布局，修复版本刷新滞后。
+> **v0.9.2** 自更新和商店共用 14 条下载线路，查询受限时自动尝试签名清单。
 
-[本次更新说明](docs/RELEASE_NOTES_v0.9.1.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次更新说明](docs/RELEASE_NOTES_v0.9.2.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能
@@ -65,8 +65,8 @@ python tools/catalog.py validate
 
 ### 检查更新与镜像测速
 
-- 检查 ACS 更新先访问 GitHub API。遇到 403、429 或连接失败时，使用相同的代理设置查询本仓库官方 Latest 发布页，只接受本仓库的正式版本标签。两处都失败时分别显示原因。
+- 检查 ACS 更新先访问 GitHub API。遇到 403、429 或连接失败时，使用相同的代理设置查询本仓库官方 Latest 发布页，只接受本仓库的正式版本标签。同时尝试签名清单，均失败时分别显示原因。
 - 下载与测速页提供 14 条预设镜像，另有 GitHub 直连和智能优选。测速仅检查下载链路，不能代表 API 可用。测速会过滤短响应和缺少 APK 文件头的样本。
 - 镜像不提供可信版本信息。没有官方摘要时只走官方源，更新安装前仍校验签名。
 
-ACS 自更新与商店内由 ACS 管理的 APK 共用加速策略。版本查询优先使用 GitHub API，失败或超过 1.2 秒时同时尝试官方发布页。两条查询都使用设置中的 HTTP 或 SOCKS5 代理，第三方下载镜像不参与版本判定。仅跳转到外部网站的项目由浏览器负责下载。
+ACS 自更新与商店内由 ACS 管理的 APK 共用加速策略。版本查询优先使用 GitHub API，失败或超过 1.2 秒时同时尝试官方发布页。两条查询都使用设置中的 HTTP 或 SOCKS5 代理，签名备用清单使用手选线路或测速排名前三的镜像，失败回退官方 Raw。清单计划每 3 小时生成，超过 12 小时、签名错误或时间倒退均拒绝。清单版本可能滞后。项目元数据和默认 README 也支持回退，镜像 README 需要匹配清单摘要。其他语言文件通过配置的代理访问官方源。仅跳转到外部网站的项目由浏览器负责下载。

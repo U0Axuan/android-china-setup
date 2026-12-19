@@ -130,7 +130,8 @@ class ApkDownloader(private val context: Context) {
         return try {
             officialLookup(
                 api = { checked(release(repo, options, preferred, preview)) },
-                web = { checked(webRelease(repo, options, preview)) }
+                web = { checked(webRelease(repo, options, preview)) },
+                backup = { checked(SignedIndex.release(context, options, repo, preview, selector)) }
             )
         } catch (failure: IllegalStateException) {
             if (preview || !verifiedTag.matches(Regex("""[vV]?[0-9]+(?:\.[0-9]+){1,4}"""))) throw failure
@@ -247,7 +248,7 @@ class ApkDownloader(private val context: Context) {
             "|" + options.proxyEnabled + "|" + options.proxyType + "|" +
             options.proxyHost + ":" + options.proxyPort).hashCode().toString()
 
-    private fun cachedSourceOrder(
+    internal fun cachedSourceOrder(
         candidates: List<SourceChoice>, options: NetworkOptions
     ): List<SourceChoice>? {
         val prefs = context.getSharedPreferences("download-speed-cache", Context.MODE_PRIVATE)

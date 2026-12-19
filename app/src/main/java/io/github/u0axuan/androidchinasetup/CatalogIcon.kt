@@ -91,7 +91,7 @@ private val pinnedIcons = mapOf(
     "Droid-Deck/DroidDeck" to "https://raw.githubusercontent.com/Droid-Deck/DroidDeck/d8cdb722ec273d931ba338b70a12264b53a23f00/app/src/main/res/drawable-nodpi/logo.png",
     "Pilipala9919/MarcoMovie" to "https://raw.githubusercontent.com/Pilipala9919/MarcoMovie/178cc435b49ee78456f15d1a76dfade988c78efb/android-mobile/src/main/res/mipmap-xxxhdpi/mm_launcher.png",
     "MeiloX/MeiloX" to "https://raw.githubusercontent.com/MeiloX/MeiloX/9845115b2c5cae5232c2f1a451cd8ebc5cedf2cd/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
-    "chen08209/FlClash" to "https://raw.githubusercontent.com/concord-net/FlClash/dc3f620159197a3bfeb99f6d70185266d314de42/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+    "concord-net/FlClash" to "https://raw.githubusercontent.com/concord-net/FlClash/dc3f620159197a3bfeb99f6d70185266d314de42/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
     "localsend/localsend" to "https://raw.githubusercontent.com/localsend/localsend/c9c3e3fc01fbf96a835838b067a30f51787344bc/app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
     "ImranR98/Obtainium" to "https://raw.githubusercontent.com/ImranR98/Obtainium/649b0d8e51e1b71deeea1f8c1cc58dc3b91d5022/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
     "zhanghai/MaterialFiles" to "https://raw.githubusercontent.com/zhanghai/MaterialFiles/93c333960aa897836ba3f215a19d0cb0de494db1/app/src/main/res/mipmap-xxxhdpi/launcher_icon.png",
