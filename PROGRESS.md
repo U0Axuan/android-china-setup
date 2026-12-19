@@ -60,3 +60,7 @@ PR #21 功能提交通过单测、Lint、调试构建和 Android 11、15 模拟�
 ## v0.8.12
 
 PR #22 功能提交通过四项 CI 检查，目录校验和自测复核通过。版本码 24，签名发布结果见 Publish Signed Android v0.8.12。
+
+## 2026-12-19 Goofish Lite
+
+已核验 v0.5.5 正式 APK，包名 io.github.u0axuan.goofishlite，SHA-256 与 GitHub Release 一致。选择器只匹配正式版 APK。在线目录合并后可刷新，新增 queries 随下版客户端生效。
