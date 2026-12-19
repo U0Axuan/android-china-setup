@@ -163,9 +163,11 @@ try:
     for i in range(7):
         time.sleep(2)
         root=dump("start_"+str(i))
-        if matches(root,"Android China Setup"):
+        # Compose can expose the title before the action icons in the same frame.
+        if matches(root,"Android China Setup",True) and matches(root,"设置",True):
             break
-        adb("shell","am","start","-n",PACKAGE+"/.MainActivity")
+        if not matches(root,"精选 Android 开源应用"):
+            adb("shell","am","start","-n",PACKAGE+"/.MainActivity")
     assert_check("App launched",bool(matches(root,"Android China Setup")))
     assert_check("Category index visible",bool(matches(root,"精选 Android 开源应用")))
     assert_check("Catalog item count visible",catalog_count_visible(root, "{count} 个项目"))
