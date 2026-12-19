@@ -445,7 +445,7 @@
     "readmeUrl": "https://github.com/U0Axuan/goofish-lite#readme",
     "repository": "U0Axuan/goofish-lite",
     "packageName": "io.github.u0axuan.goofishlite",
-    "releaseVersion": "v0.5.5",
+    "releaseVersion": "v0.8.1",
     "preferredApkRegex": "^Goofish-Lite-v[0-9]+\\.[0-9]+\\.[0-9]+\\.apk$"
   }
 ]

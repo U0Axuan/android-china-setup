@@ -33,11 +33,10 @@ class UpstreamRepository(private val context: Context) {
         }.getOrDefault(UpstreamInfo())
     }
 
-    fun isStale(repo: String): Boolean {
+    fun isStale(repo: String, installed: Boolean): Boolean {
         if (repo.isBlank()) return false
-        val last = synchronized(lock) { prefs.getLong(key(repo) + "-release-time", 0L) }
-        val elapsed = System.currentTimeMillis() - last
-        return elapsed < 0 || elapsed >= 24L * 60 * 60 * 1000
+        val last = synchronized(lock) { prefs.getLong(key(repo) + "-verified-release-time", 0L) }
+        return needsReleaseCheck(last, System.currentTimeMillis(), installed)
     }
 
     private fun getJson(address: String): JSONObject {
@@ -77,16 +76,7 @@ class UpstreamRepository(private val context: Context) {
     fun update(repo: String, logoPath: String = "", preferred: String = "", catalogId: String = repo): UpstreamInfo {
         if (!Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""").matches(repo)) return UpstreamInfo()
         val old = cached(repo, logoPath, catalogId)
-        val meta = runCatching { getJson("https://api.github.com/repos/$repo") }.getOrNull()
-            ?: return old
-        val branch = meta.optString("default_branch", "main").takeIf {
-            it.matches(Regex("""[A-Za-z0-9_./-]+""")) && !it.contains("..")
-        } ?: "main"
-
-        val logo = if (logoPath.isBlank()) "" else old.logo.ifBlank {
-            verifyCuratedIcon(repo, branch, logoPath)
-        }
-        val (version, publishedAt) = runCatching {
+        val fetched = runCatching {
             val release = ApkDownloader(context).release(repo, NetworkOptions(), preferred)
             val files = release.getJSONArray("assets")
             val selector = preferred.takeIf { it.isNotBlank() }?.toRegex()
@@ -97,18 +87,34 @@ class UpstreamRepository(private val context: Context) {
             val tag = release.optString("tag_name").removePrefix("android-mobile-").takeIf { matches && it.length in 1..80 }.orEmpty()
             require(tag.isNotBlank())
             tag to release.optString("published_at")
-        }.getOrElse { old.version to old.publishedAt }
-        val info = UpstreamInfo(meta.optInt("stargazers_count").takeIf { it >= 0 }, logo, old.readme, logoPath, version,
-            publishedAt = publishedAt,
-            license = meta.optJSONObject("license")?.optString("spdx_id").orEmpty())
+        }.getOrNull()
+        val meta = runCatching { getJson("https://api.github.com/repos/$repo") }.getOrNull()
+        val branch = meta?.optString("default_branch", "main")?.takeIf {
+            it.matches(Regex("""[A-Za-z0-9_./-]+""")) && !it.contains("..")
+        } ?: "main"
+        val logo = if (logoPath.isBlank()) "" else old.logo.ifBlank {
+            verifyCuratedIcon(repo, branch, logoPath)
+        }
+        val info = old.copy(
+            stars = meta?.optInt("stargazers_count")?.takeIf { it >= 0 } ?: old.stars,
+            logo = logo, logoPath = logoPath,
+            version = fetched?.first ?: old.version,
+            publishedAt = fetched?.second ?: old.publishedAt,
+            license = if (meta == null) old.license else meta.optJSONObject("license")?.optString("spdx_id").orEmpty()
+        )
         synchronized(lock) {
-            prefs.edit().putString(key(catalogId), JSONObject()
+            val editor = prefs.edit().putString(key(catalogId), JSONObject()
                 .put("publishedAt", info.publishedAt)
                 .put("stars", info.stars ?: -1)
                 .put("logo", info.logo).put("version", info.version)
                 .put("iconPath", logoPath).put("license", info.license)
                 .put("readme", info.readme).toString())
-                .putLong(key(catalogId) + "-release-time", System.currentTimeMillis()).apply()
+            if (fetched != null) {
+                editor.putLong(key(catalogId) + "-verified-release-time", System.currentTimeMillis())
+            } else {
+                editor.remove(key(catalogId) + "-verified-release-time")
+            }
+            editor.apply()
         }
         return info
     }
@@ -118,3 +124,17 @@ internal fun UpstreamInfo.releaseDate(zone: java.time.ZoneId = java.time.ZoneId.
     if (version.isBlank() || publishedAt.isBlank()) return null
     return runCatching { java.time.Instant.parse(publishedAt).atZone(zone).toLocalDate() }.getOrNull()
 }
+
+internal fun needsReleaseCheck(last: Long, now: Long, installed: Boolean): Boolean {
+    val ttl = if (installed) 60 * 60_000L else 24 * 60 * 60_000L
+    return last <= 0 || now < last || now - last >= ttl
+}
+
+internal fun UpstreamInfo.withCatalogVersion(snapshot: String): UpstreamInfo {
+    // Never attach the cached publication date to another version.
+    if (snapshot.isBlank() || (version.isNotBlank() && !AppVersions(version, snapshot).canInstall)) return this
+    return copy(version = snapshot, publishedAt = "")
+}
+
+internal fun refreshTargets(apps: List<CatalogApp>, installed: Set<String>, visible: Set<String>) =
+    apps.filter { it.repository.isNotBlank() && (it.catalogId in visible || it.packageName in installed) }
