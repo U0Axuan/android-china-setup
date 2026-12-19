@@ -193,7 +193,8 @@
     "preferredApkRegex": "^fuo-evolve-[0-9.]+-android-signed\\.apk$",
     "logoPath": "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
     "packageName": "org.feeluown.mobile",
-    "releaseVersion": "1.6.3"
+    "releaseVersion": "1.6.3",
+    "delistedReason": "按目录维护要求下架 FuoEvolve。"
   },
   {
     "name": "FlClash",
@@ -447,5 +448,121 @@
     "packageName": "io.github.u0axuan.goofishlite",
     "releaseVersion": "v0.8.1",
     "preferredApkRegex": "^Goofish-Lite-v[0-9]+\\.[0-9]+\\.[0-9]+\\.apk$"
+  },
+  {
+    "name": "NPatch",
+    "category": "系统与调试",
+    "summary": "Android 应用补丁与模块管理工具。",
+    "readmeSnapshot": "用于管理应用补丁。修改后的应用签名会发生变化，可能无法覆盖安装或正常更新。",
+    "homepage": "https://github.com/7723mod/NPatch",
+    "readmeUrl": "https://github.com/7723mod/NPatch#readme",
+    "repository": "7723mod/NPatch",
+    "packageName": "top.nkbe.npatch",
+    "releaseVersion": "v1.1.0",
+    "preferredApkRegex": "^manager-v[0-9.]+-[0-9]+-release\\.apk$",
+    "notice": "仅用于自己拥有或获授权的应用。",
+    "risk": "caution"
+  },
+  {
+    "name": "SukiSU Nova",
+    "category": "高级与 Root",
+    "summary": "SukiSU 系列的 Android 权限管理项目。",
+    "readmeSnapshot": "原 SukiSU Ultra 仓库现已迁移到 SukiSU Nova。不同分支的管理器和系统组件不可混用。",
+    "homepage": "https://github.com/SukiSU-Nova/SukiSU-Nova",
+    "readmeUrl": "https://github.com/SukiSU-Nova/SukiSU-Nova#readme",
+    "repository": "SukiSU-Nova/SukiSU-Nova",
+    "packageName": "com.sukisu.nova",
+    "releaseVersion": "v3.0.0",
+    "preferredApkRegex": "^SukiSU_Nova_v[0-9.]+_[0-9]+-arm64-v8a-release\\.apk$",
+    "notice": "高风险 · 仅展示原项目，不自动安装。",
+    "risk": "high",
+    "downloadMode": "external"
+  },
+  {
+    "name": "ShizuCoreFetch",
+    "category": "系统与调试",
+    "summary": "集中查找和管理依赖 Shizuku 等权限服务的应用。",
+    "readmeSnapshot": "按权限需求浏览应用，查看项目资料。使用前请核实每个应用的授权范围。",
+    "homepage": "https://github.com/elhizazi1/ShizuCoreFetch",
+    "readmeUrl": "https://github.com/elhizazi1/ShizuCoreFetch#readme",
+    "repository": "elhizazi1/ShizuCoreFetch",
+    "packageName": "xyz.siwane.shizucorefetch",
+    "releaseVersion": "2.5.1",
+    "preferredApkRegex": "^app-release-sign\\.apk$"
+  },
+  {
+    "name": "iiSU",
+    "category": "游戏与影音",
+    "summary": "面向 Android 掌机的模拟器前端。",
+    "readmeSnapshot": "将本地游戏按平台整理，可展示封面和游戏资料。游戏内容与模拟器需要自行准备。",
+    "homepage": "https://github.com/iisu-network/iiSU",
+    "readmeUrl": "https://github.com/iisu-network/iiSU#readme",
+    "repository": "iisu-network/iiSU",
+    "packageName": "com.iisulauncher",
+    "releaseVersion": "0.0.7.5",
+    "preferredApkRegex": "^iiSU-Alpha-[0-9.]+\\.apk$",
+    "notice": "Alpha 版，发行标签与 APK 内版本号不同。",
+    "risk": "caution"
+  },
+  {
+    "name": "MD3Music",
+    "category": "游戏与影音",
+    "summary": "采用 Material Design 3 风格的音乐播放器。",
+    "readmeSnapshot": "本条收录 Android 手机标准版，与电视版和 Apple Music 版分开维护。",
+    "homepage": "https://github.com/zzyoxml/md3Music",
+    "readmeUrl": "https://github.com/zzyoxml/md3Music#readme",
+    "repository": "zzyoxml/md3Music",
+    "packageName": "com.md3music.md3music",
+    "releaseVersion": "v6.5.0",
+    "preferredApkRegex": "^MD3Music-[0-9.]+-standard-arm64-v8a\\.apk$",
+    "notice": "标准手机版 · 仅 arm64-v8a",
+    "risk": "caution"
+  },
+  {
+    "name": "Starboard",
+    "category": "游戏与影音",
+    "summary": "在 Android 掌机上管理和运行兼容的 PortMaster 游戏。",
+    "readmeSnapshot": "支持部分 PortMaster 移植游戏。部分游戏需要另行提供合法取得的原版数据。",
+    "homepage": "https://github.com/get-starboard/starboard",
+    "readmeUrl": "https://github.com/get-starboard/starboard#readme",
+    "repository": "get-starboard/starboard",
+    "packageName": "org.force9.starboard",
+    "releaseVersion": "v0.60.0",
+    "preferredApkRegex": "^Starboard-v[0-9.]+\\.apk$"
+  },
+  {
+    "name": "YukiHub",
+    "category": "游戏与影音",
+    "summary": "Android 上的 Galgame 游戏库管理工具。",
+    "readmeSnapshot": "集中管理游戏条目及相关资料，支持同步。安装包不含游戏资源。",
+    "homepage": "https://github.com/xm486/YukiHub",
+    "readmeUrl": "https://github.com/xm486/YukiHub#readme",
+    "repository": "xm486/YukiHub",
+    "packageName": "com.yuki.yukihub",
+    "releaseVersion": "v0.4.5",
+    "preferredApkRegex": "^YukiHub_[0-9.]+\\.apk$"
+  },
+  {
+    "name": "QPlayer",
+    "category": "游戏与影音",
+    "summary": "跨平台音乐播放器，收录 Android 通用版。",
+    "readmeSnapshot": "基于 QML4J 的音乐播放器。本条跟踪 TIMER-err/qplayer 的 Android 通用安装包，独立于 QPlayer Next。",
+    "homepage": "https://github.com/TIMER-err/qplayer",
+    "readmeUrl": "https://github.com/TIMER-err/qplayer#readme",
+    "repository": "TIMER-err/qplayer",
+    "packageName": "dev.t1m3.qplayer",
+    "releaseVersion": "v3.3.0",
+    "preferredApkRegex": "^QPlayer-[0-9.]+-android-universal\\.apk$"
+  },
+  {
+    "name": "HelpRoot",
+    "category": "高级与 Root",
+    "summary": "临时 Root 工具风险说明，仅供了解设备安全影响。",
+    "readmeSnapshot": "此类工具涉及系统提权，可能造成隐私泄露、系统不稳定或数据丢失。请保持系统和安全补丁更新。",
+    "homepage": "https://raw.githubusercontent.com/U0Axuan/android-china-setup/main/docs/HelpRoot-risk.md",
+    "readmeUrl": "https://raw.githubusercontent.com/U0Axuan/android-china-setup/main/docs/HelpRoot-risk.md",
+    "downloadMode": "external",
+    "risk": "high",
+    "notice": "仅风险说明 · 不提供下载或运行入口"
   }
 ]
