@@ -39,9 +39,9 @@ class UpstreamRepository(private val context: Context) {
         return needsReleaseCheck(last, System.currentTimeMillis(), installed)
     }
 
-    private fun getJson(address: String): JSONObject {
+    private fun getJson(address: String, options: NetworkOptions): JSONObject {
         require(URL(address).protocol == "https" && URL(address).host == "api.github.com")
-        val connection = URL(address).openConnection() as HttpURLConnection
+        val connection = URL(address).openConnection(options.connectionProxy()) as HttpURLConnection
         try {
             connection.connectTimeout = 6000
             connection.readTimeout = 7000
@@ -55,11 +55,11 @@ class UpstreamRepository(private val context: Context) {
         } finally { connection.disconnect() }
     }
 
-    private fun verifyCuratedIcon(repo: String, branch: String, path: String): String {
+    private fun verifyCuratedIcon(repo: String, branch: String, path: String, options: NetworkOptions): String {
         if (!Catalog.validLogoPath(path) || path.isBlank()) return ""
         val encodedRef = java.net.URLEncoder.encode(branch, "UTF-8")
         val entry = runCatching {
-            getJson("https://api.github.com/repos/$repo/contents/$path?ref=$encodedRef")
+            getJson("https://api.github.com/repos/$repo/contents/$path?ref=$encodedRef", options)
         }.getOrNull() ?: return ""
         if (entry.optString("type") != "file") return ""
         val size = entry.optLong("size", -1)
@@ -73,11 +73,11 @@ class UpstreamRepository(private val context: Context) {
     }
 
     /** Called on a worker, not from a Compose composition or scrolling callback. */
-    fun update(repo: String, logoPath: String = "", preferred: String = "", catalogId: String = repo): UpstreamInfo {
+    fun update(repo: String, logoPath: String = "", preferred: String = "", catalogId: String = repo, options: NetworkOptions = NetworkOptions()): UpstreamInfo {
         if (!Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""").matches(repo)) return UpstreamInfo()
         val old = cached(repo, logoPath, catalogId)
         val fetched = runCatching {
-            val release = ApkDownloader(context).catalogRelease(repo, NetworkOptions(), preferred)
+            val release = ApkDownloader(context).catalogRelease(repo, options, preferred)
             val files = release.getJSONArray("assets")
             val selector = preferred.takeIf { it.isNotBlank() }?.toRegex()
             val matches = (0 until files.length()).any {
@@ -88,12 +88,12 @@ class UpstreamRepository(private val context: Context) {
             require(tag.isNotBlank())
             apkVersionForTag(repo, tag) to release.optString("published_at")
         }.getOrNull()
-        val meta = runCatching { getJson("https://api.github.com/repos/$repo") }.getOrNull()
+        val meta = runCatching { getJson("https://api.github.com/repos/$repo", options) }.getOrNull()
         val branch = meta?.optString("default_branch", "main")?.takeIf {
             it.matches(Regex("""[A-Za-z0-9_./-]+""")) && !it.contains("..")
         } ?: "main"
         val logo = if (logoPath.isBlank()) "" else old.logo.ifBlank {
-            verifyCuratedIcon(repo, branch, logoPath)
+            verifyCuratedIcon(repo, branch, logoPath, options)
         }
         val info = old.copy(
             stars = meta?.optInt("stargazers_count")?.takeIf { it >= 0 } ?: old.stars,

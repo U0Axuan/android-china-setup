@@ -109,6 +109,12 @@ class MainActivity : ComponentActivity() {
             installed = packages.mapValues { it.value.first }
             DownloadTask.installed(applicationContext, packages.mapValues { it.value.second })
         }
+        var proxy by remember { mutableStateOf(prefs.getBoolean("proxyEnabled", false)) }
+        var proxyType by remember { mutableStateOf(prefs.getString("proxyType", "HTTP") ?: "HTTP") }
+        var host by remember { mutableStateOf(prefs.getString("proxyHost", "") ?: "") }
+        var port by remember { mutableStateOf(prefs.getString("proxyPort", "") ?: "") }
+
+        fun network() = NetworkOptions(proxy, proxyType, host.trim(), port.toIntOrNull() ?: 0)
         val upstream = remember { UpstreamRepository(this) }
         var cachedMetadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
             .associate { it.catalogId to upstream.cached(it.repository, it.logoPath, it.catalogId) }) }
@@ -127,10 +133,11 @@ class MainActivity : ComponentActivity() {
             synchronized(metadataPending) {
                 if (!metadataPending.add(id)) return
             }
+            val options = network()
             Thread {
                 metadataSemaphore.acquireUninterruptibly()
                 try {
-                    val result = upstream.update(app.repository, app.logoPath, app.apkSelector, id)
+                    val result = upstream.update(app.repository, app.logoPath, app.apkSelector, id, options)
                     runOnUiThread { cachedMetadata = cachedMetadata + (id to result) }
                 } finally {
                     metadataSemaphore.release()
@@ -165,11 +172,6 @@ class MainActivity : ComponentActivity() {
         var customs by remember {
             mutableStateOf(DownloadSources.fromJson(prefs.getString("customSources", "[]") ?: "[]"))
         }
-        var proxy by remember { mutableStateOf(prefs.getBoolean("proxyEnabled", false)) }
-        var proxyType by remember { mutableStateOf(prefs.getString("proxyType", "HTTP") ?: "HTTP") }
-        var host by remember { mutableStateOf(prefs.getString("proxyHost", "") ?: "") }
-        var port by remember { mutableStateOf(prefs.getString("proxyPort", "") ?: "") }
-
         var speedBusy by remember { mutableStateOf(false) }
         var speedText by remember { mutableStateOf("点击开始测速，检测下载源延迟和采样速率") }
         var probes by remember { mutableStateOf(mapOf<String, ProbeResult>()) }
@@ -181,7 +183,6 @@ class MainActivity : ComponentActivity() {
             mutableStateOf("已加载 ${apps.size} 个项目 · 可手动更新在线目录")
         }
 
-        fun network() = NetworkOptions(proxy, proxyType, host.trim(), port.toIntOrNull() ?: 0)
         fun sources() = SourceSelection(sourceId, customs.toList())
         fun chooseSource(id: String) {
             sourceId = id

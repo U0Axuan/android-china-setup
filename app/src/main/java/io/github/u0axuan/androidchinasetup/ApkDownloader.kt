@@ -11,8 +11,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.InetSocketAddress
-import java.net.Proxy
 import java.net.URL
 import java.security.MessageDigest
 
@@ -32,11 +30,7 @@ data class ReleaseAsset(val url: String, val name: String, val sha256: String?, 
 class ApkDownloader(private val context: Context) {
     private fun connection(url: String, options: NetworkOptions): HttpURLConnection {
         require(URL(url).protocol == "https") { "仅允许 HTTPS 下载" }
-        val proxy = if (options.proxyEnabled) {
-            require(options.proxyHost.isNotBlank() && options.proxyPort in 1..65535) { "请填写有效的代理地址和端口" }
-            val kind = if (options.proxyType == "SOCKS5") Proxy.Type.SOCKS else Proxy.Type.HTTP
-            Proxy(kind, InetSocketAddress(options.proxyHost, options.proxyPort))
-        } else Proxy.NO_PROXY
+        val proxy = options.connectionProxy()
         return (URL(url).openConnection(proxy) as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 25000
@@ -49,17 +43,8 @@ class ApkDownloader(private val context: Context) {
     fun findLatestApk(repository: String, options: NetworkOptions, preferredApkRegex: String = "", preview: Boolean = false,
                       verifiedTag: String = ""): ReleaseAsset {
         require(Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").matches(repository)) { "项目地址不合法" }
-        val assets = try {
-            release(repository, options, preferredApkRegex, preview).getJSONArray("assets")
-        } catch (e: ReleaseLimit) {
-            val latest = runCatching { webRelease(repository, options, preview).getJSONArray("assets") }
-            val listing = latest.getOrNull()
-            val matches = listing != null && (preferredApkRegex.isBlank() ||
-                (0 until listing.length()).any { Regex(preferredApkRegex).matches(listing.getJSONObject(it).optString("name")) })
-            if (!preview && !matches && verifiedTag.matches(Regex("[vV]?[0-9]+(?:\\.[0-9]+){1,4}"))) {
-                expandedAssets(repository, verifiedTag, options)
-            } else latest.getOrThrow()
-        }
+        val assets = catalogRelease(repository, options, preferredApkRegex, preview, verifiedTag)
+            .getJSONArray("assets")
         val candidates = mutableListOf<JSONObject>()
         for (i in 0 until assets.length()) {
             val asset = assets.getJSONObject(i)
@@ -90,7 +75,7 @@ class ApkDownloader(private val context: Context) {
     internal fun release(repo: String, options: NetworkOptions, preferred: String, preview: Boolean = false): JSONObject {
         val base = "https://api.github.com/repos/$repo/releases"
         fun read(url: String): String {
-            val conn = connection(url, options)
+            val conn = connection(url, options).apply { connectTimeout = 6500; readTimeout = 9000 }
             try {
                 if (conn.responseCode in listOf(403, 429)) throw ReleaseLimit()
                 require(conn.responseCode == 200) { "无法获取项目发布信息：HTTP " + conn.responseCode }
@@ -131,18 +116,35 @@ class ApkDownloader(private val context: Context) {
     }
 
     // The public release page carries the same asset links and SHA-256 digests as the API.
-    internal fun catalogRelease(repo: String, options: NetworkOptions, preferred: String): JSONObject =
-        try {
-            release(repo, options, preferred)
-        } catch (_: ReleaseLimit) {
-            // UpstreamRepository still verifies the requested variant before accepting this tag.
-            webRelease(repo, options, false)
+    internal fun catalogRelease(repo: String, options: NetworkOptions, preferred: String,
+                                preview: Boolean = false, verifiedTag: String = ""): JSONObject {
+        val selector = preferred.takeIf { it.isNotBlank() }?.toRegex()
+        fun checked(data: JSONObject): JSONObject {
+            val files = data.getJSONArray("assets")
+            require((0 until files.length()).any {
+                val name = files.getJSONObject(it).optString("name")
+                name.endsWith(".apk", true) && selector?.matches(name) != false
+            }) { "未找到匹配的 Android 安装包" }
+            return data
         }
+        return try {
+            officialLookup(
+                api = { checked(release(repo, options, preferred, preview)) },
+                web = { checked(webRelease(repo, options, preview)) }
+            )
+        } catch (failure: IllegalStateException) {
+            if (preview || !verifiedTag.matches(Regex("""[vV]?[0-9]+(?:\.[0-9]+){1,4}"""))) throw failure
+            checked(JSONObject().put("tag_name", verifiedTag)
+                .put("assets", expandedAssets(repo, verifiedTag, options)))
+        }
+    }
 
     private fun webRelease(repo: String, options: NetworkOptions, preview: Boolean): JSONObject {
         val base = "https://github.com/$repo/releases"
         val latest = connection(if (preview) base else "$base/latest", options)
         val tag = try {
+            latest.connectTimeout = 6500
+            latest.readTimeout = 8000
             latest.instanceFollowRedirects = false
             latest.setRequestProperty("Accept", "text/html")
             if (preview) {
@@ -165,6 +167,8 @@ class ApkDownloader(private val context: Context) {
         val base = "https://github.com/$repo/releases"
         val listing = connection("$base/expanded_assets/$tag", options)
         try {
+            listing.connectTimeout = 6500
+            listing.readTimeout = 8000
             listing.instanceFollowRedirects = false
             listing.setRequestProperty("Accept", "text/html")
             require(listing.responseCode == 200) { "官方发布文件列表无法读取" }

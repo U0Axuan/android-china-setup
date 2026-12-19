@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.InetSocketAddress
-import java.net.Proxy
 import java.net.URL
 
 data class UpdateInfo(val version: String, val pageUrl: String, val notes: String, val usedReleasePage: Boolean = false)
@@ -31,13 +29,7 @@ object SelfUpdater {
     }
 
     fun check(network: NetworkOptions): UpdateInfo {
-        val proxy = if (network.proxyEnabled) {
-            require(network.proxyHost.isNotBlank() && network.proxyPort in 1..65535)
-            Proxy(
-                if (network.proxyType == "SOCKS5") Proxy.Type.SOCKS else Proxy.Type.HTTP,
-                InetSocketAddress(network.proxyHost, network.proxyPort)
-            )
-        } else Proxy.NO_PROXY
+        val proxy = network.connectionProxy()
         return checkOfficial { address ->
             (address.openConnection(proxy) as HttpURLConnection).apply {
                 connectTimeout = 6500
@@ -52,7 +44,7 @@ object SelfUpdater {
     private val releaseTag = Regex("""v\d{1,9}(?:\.\d{1,9}){1,3}""")
 
     internal fun checkOfficial(open: (URL) -> HttpURLConnection): UpdateInfo {
-        val api = runCatching {
+        return officialLookup(api = {
             val conn = open(URL("https://api.github.com/repos/$REPOSITORY/releases/latest"))
             try {
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
@@ -62,10 +54,7 @@ object SelfUpdater {
                 require(releaseTag.matches(tag) && !json.optBoolean("draft") && !json.optBoolean("prerelease"))
                 UpdateInfo(tag, RELEASE_URL, json.optString("body").take(600))
             } finally { conn.disconnect() }
-        }
-        api.getOrNull()?.let { return it }
-        // Never use a mirror to decide which version to install.
-        return try {
+        }, web = {
             val latest = URL(RELEASE_URL)
             val conn = open(latest)
             try {
@@ -77,9 +66,7 @@ object SelfUpdater {
                 require(target.startsWith(prefix) && releaseTag.matches(tag)) { "发布链接无效" }
                 UpdateInfo(tag, RELEASE_URL, "", usedReleasePage = true)
             } finally { conn.disconnect() }
-        } catch (e: Exception) {
-            error("GitHub API：${api.exceptionOrNull()?.message}；官方发布页：${e.message}")
-        }
+        })
     }
 
     /**
