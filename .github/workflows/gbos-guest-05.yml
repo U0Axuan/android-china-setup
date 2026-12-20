@@ -1,0 +1,53 @@
+name: Sign GBOS Guest Tools 0.5
+on:
+  push:
+    branches: [gbos/guest-tools-0.5]
+    paths: [.github/workflows/gbos-guest-05.yml]
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.repository == 'U0Axuan/android-china-setup'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: U0Axuan/gbos-launcher
+          ref: 578d62fe4f99ef98ac1415cf70ca6336b340e52a
+          persist-credentials: false
+      - name: Build pinned companion source
+        working-directory: guest
+        run: |
+          set -eu
+          export PATH="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1):$PATH"
+          sdk="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir classes dex
+          aapt2 compile --dir res -o res.zip
+          aapt2 link -I "$sdk" --manifest AndroidManifest.xml -o unsigned.apk res.zip
+          javac --release 11 -classpath "$sdk" -d classes *.java
+          d8 --lib "$sdk" --min-api 28 --output dex classes/io/gbos/companion/*.class
+          (cd dex && zip -q ../unsigned.apk classes.dex)
+          zipalign -p 4 unsigned.apk aligned.apk
+          aapt2 dump badging aligned.apk | grep "^package: name='io.gbos.companion'"
+          sha256sum aligned.apk
+      - name: Sign companion and verify ACS identity
+        working-directory: guest
+        env:
+          STORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$key" --ks-key-alias "$ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out GBOS-Guest-Tools.apk aligned.apk
+          "$signer" verify --print-certs GBOS-Guest-Tools.apk | grep -F 'certificate SHA-256 digest: aea1a8e0a9ea81585425e17cbc5c433a2eb334206e4f9a8cbdeefbd74d0e3c57'
+          sha256sum GBOS-Guest-Tools.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GBOS-Guest-Tools
+          path: guest/GBOS-Guest-Tools.apk
