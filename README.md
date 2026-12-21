@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.9.2** 自更新和商店共用 14 条下载线路，查询受限时自动尝试签名清单。
+> **v0.9.3** 恢复 HelpRoot 项目资料与许可状态展示，保留下载和更新限制。
 
-[本次更新说明](docs/RELEASE_NOTES_v0.9.2.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次更新说明](docs/RELEASE_NOTES_v0.9.3.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能

@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.2",
+  "id": "v0.9.3",
   "active": true,
-  "zh": "v0.9.2 新增 10 条加速线路。自更新和商店应用在 GitHub 查询受限时可通过优选线路获取签名清单。修正 QPlayer 和 FlClash 来源。",
-  "en": "v0.9.2 adds 10 mirrors and a signed fallback index for ACS and store updates. Corrected QPlayer and FlClash sources.",
+  "zh": "v0.9.3 恢复 HelpRoot 项目简介、公开资料入口和许可状态。ACS 仍不提供该项目的下载、安装或更新。",
+  "en": "v0.9.3 restores the HelpRoot overview, public metadata and license status. Downloads, installation and updates remain disabled for this entry.",
   "history": [
+    {
+      "id": "v0.9.2",
+      "zh": "v0.9.2 新增 10 条加速线路。自更新和商店应用在 GitHub 查询受限时可通过优选线路获取签名清单。修正 QPlayer 和 FlClash 来源。",
+      "en": "v0.9.2 adds 10 mirrors and a signed fallback index for ACS and store updates. Corrected QPlayer and FlClash sources."
+    },
     {
       "id": "v0.9.1",
       "zh": "v0.9.1 长公告自动滚动，点击可查看全文。优化设置页布局，修复应用版本刷新滞后，内置目录更新至 42 个条目。",
