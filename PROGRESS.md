@@ -110,3 +110,6 @@ HelpRoot 补充维护账号、GitHub 公开元数据和许可状态，移除详�
 
 ## 2026-12-21 全目录复核
 核对 42 个在架条目，4 个下架记录不参与刷新。40 个 GitHub 项目和 1 个 GitLab 项目分开读取统计，Via 使用全球版官网与 Google Play。DirtyFrag 为分叉，KSuRoot 已归档，保留说明。目录校验、变更检查、CLI 自测通过。Star 刷新需新版客户端。
+
+## v0.9.4
+版本号 29，沿用正式签名。修正模拟器测试中 KSuRoot 归档提示文案，保留风险与下载限制断言。覆盖升级基线 v0.9.3。发布验收见 Publish Signed Android v0.9.4。

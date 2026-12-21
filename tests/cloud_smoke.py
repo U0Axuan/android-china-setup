@@ -293,7 +293,7 @@ try:
     shot("03_catalog_bottom")
     click("KSuRoot")
     assert_check("High-risk warning visible",
-        find("高风险 · 仅原项目入口",attempts=7) is not None)
+        find("上游已归档 · 高风险 · 仅展示项目资料",attempts=7) is not None)
     assert_check("High risk README is accessible",
         find("README",attempts=7) is not None)
     assert_check("High risk root entry is informational",

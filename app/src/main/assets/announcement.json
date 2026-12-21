@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.3",
+  "id": "v0.9.4",
   "active": true,
-  "zh": "v0.9.3 恢复 HelpRoot 项目简介、公开资料入口和许可状态。ACS 仍不提供该项目的下载、安装或更新。",
-  "en": "v0.9.3 restores the HelpRoot overview, public metadata and license status. Downloads, installation and updates remain disabled for this entry.",
+  "zh": "v0.9.4 修正 GhostLock 和 HelpRoot 项目主页，补齐仅展示项目和 F-Droid 的 Star 数。下载与更新权限保持不变。",
+  "en": "v0.9.4 corrects the GhostLock and HelpRoot homepages and displays stars for informational projects and F-Droid. Download and update permissions are unchanged.",
   "history": [
+    {
+      "id": "v0.9.3",
+      "zh": "v0.9.3 恢复 HelpRoot 项目简介、公开资料入口和许可状态。ACS 仍不提供该项目的下载、安装或更新。",
+      "en": "v0.9.3 restores the HelpRoot overview, public metadata and license status. Downloads, installation and updates remain disabled for this entry."
+    },
     {
       "id": "v0.9.2",
       "zh": "v0.9.2 新增 10 条加速线路。自更新和商店应用在 GitHub 查询受限时可通过优选线路获取签名清单。修正 QPlayer 和 FlClash 来源。",
