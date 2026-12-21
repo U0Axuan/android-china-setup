@@ -177,8 +177,17 @@ try:
     assert_check("No app checkbox",not any(n.attrib.get("class")==
         "android.widget.CheckBox" for n in root.iter("node")))
     shot("01_category_home")
-    click("搜索应用", True)
-    find("退出搜索", True, attempts=2)
+    # Do not scroll the catalog while waiting for a fixed toolbar action.
+    for attempt in range(5):
+        toolbar = dump(f"search_toolbar_{attempt}")
+        if matches(toolbar, "退出搜索", True):
+            break
+        search = matches(toolbar, "搜索应用", True)
+        if search:
+            tap(search[0])
+        else:
+            time.sleep(1)
+    assert_check("Search mode opened", bool(matches(dump("search_open"), "退出搜索", True)))
     adb("shell", "input", "text", "goofish")
     assert_check("Search by name", find("Goofish Lite", True, attempts=3) is not None)
     click("已安装", True)
