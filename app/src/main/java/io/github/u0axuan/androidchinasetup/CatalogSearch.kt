@@ -13,11 +13,11 @@ internal fun searchCatalog(
         val eligible = when (filter) {
             CatalogFilter.ALL -> true
             CatalogFilter.INSTALLED -> app.packageName.isNotBlank() && app.packageName in installed
-            CatalogFilter.UPDATES -> app.catalogId.isNotBlank() && app.catalogId in updates
+            CatalogFilter.UPDATES -> app.canDownload && app.catalogId.isNotBlank() && app.catalogId in updates
         }
         eligible && terms.all { term ->
             app.name.contains(term, true) || app.packageName.contains(term, true) ||
-                app.repository.contains(term, true) || app.summary.contains(term, true) ||
+                app.statsSource.contains(term, true) || app.summary.contains(term, true) ||
                 app.category.contains(term, true)
         }
     }

@@ -13,6 +13,23 @@ class CatalogDecemberTest {
         assertEquals("v2027.01.01", apkVersionForTag("TIMER-err/qplayer", "v2027.01.01"))
     }
 
+    @Test fun statsDoNotGrantDownloadAccess() {
+        val apps = Catalog.parse(File("src/main/assets/apps.json").readText())
+        val external = apps.filter { it.externalOnly }.associateBy { it.name }
+        val sources = mapOf("GhostLock" to "LSPosed/LSPrivilege", "HelpRoot" to "80290457/helproot",
+            "DirtyFrag" to "mitschud/DirtyFrag", "KSuRoot" to "hmascs/KSuRoot",
+            "SukiSU Nova" to "SukiSU-Nova/SukiSU-Nova", "F-Droid" to "gitlab:fdroid/fdroidclient")
+        for ((name, source) in sources) {
+            val app = external.getValue(name)
+            assertEquals(source, app.statsSource)
+            assertFalse(app.canDownload)
+            assertEquals(listOf(app), refreshTargets(listOf(app), emptySet(), setOf(app.catalogId)))
+        }
+        assertTrue(external.getValue("Via 浏览器").statsSource.isBlank())
+        assertEquals(sources.size, sources.keys.map { external.getValue(it).catalogId }.toSet().size)
+        assertEquals("⭐️0", compactStars(0))
+    }
+
     @Test fun catalogSelectsCorrectVariants() {
         val apps = Catalog.parse(File("src/main/assets/apps.json").readText()).associateBy { it.name }
         assertFalse("FuoEvolve" in apps)

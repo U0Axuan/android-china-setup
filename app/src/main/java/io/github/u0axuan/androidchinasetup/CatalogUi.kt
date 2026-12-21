@@ -195,7 +195,7 @@ private fun CatalogRow(
                     Text(app.name, style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
-                    ProjectMetadata(versions, upstream, app.canDownload)
+                    ProjectMetadata(versions, upstream, app.canDownload, app.statsSource.isNotBlank())
                     val summary = remember(app.summary) { ReadmeDocument.plainText(app.summary) }
                     Text(summary, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -221,7 +221,7 @@ private fun CatalogRow(
 }
 
 @Composable
-private fun ProjectMetadata(versions: AppVersions, upstream: UpstreamInfo?, downloadable: Boolean) {
+private fun ProjectMetadata(versions: AppVersions, upstream: UpstreamInfo?, downloadable: Boolean, hasStats: Boolean) {
     if (versions.majorUpdate && downloadable) {
         Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
             Text(ui("大版本更新"), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -233,7 +233,7 @@ private fun ProjectMetadata(versions: AppVersions, upstream: UpstreamInfo?, down
     val english = LocalEnglish.current
     val text = listOfNotNull(version.takeIf { it.isNotBlank() },
         date?.let { if (english) "Released $it" else "发布于 $it" },
-        upstream?.stars?.let(::compactStars)).joinToString("  ·  ")
+        upstream?.stars?.let(::compactStars) ?: if (hasStats) "⭐ —" else null).joinToString("  ·  ")
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -324,7 +324,8 @@ fun CatalogDetail(
 ) {
     val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion }, app.repository == "ppy/osu")
     val context = LocalContext.current.applicationContext
-    val repo = remember(app.repository, app.readmeUrl) {
+    val repo = remember(app.repository, app.readmeUrl, app.metadataOnly) {
+        if (app.metadataOnly) return@remember ""
         app.repository.ifBlank {
             val uri = Uri.parse(app.readmeUrl)
             if (uri.host == "github.com") uri.pathSegments.take(2).joinToString("/") else ""
@@ -377,7 +378,7 @@ fun CatalogDetail(
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(ui(app.category), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary)
-                        LicenseButton(app, repo, upstream?.license, openUrl)
+                        LicenseButton(app, app.statsSource.ifBlank { repo }, upstream?.license, openUrl)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CatalogIcon(app, installed, upstream)
@@ -388,7 +389,12 @@ fun CatalogDetail(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         summaryParts.forEach { ReadmePartItem(it) }
                     }
-                    ProjectMetadata(versions, upstream, app.canDownload)
+                    ProjectMetadata(versions, upstream, app.canDownload, app.statsSource.isNotBlank())
+                    if (app.statsSource.isNotBlank()) {
+                        val source = app.statsSource
+                        Text(if (source.startsWith("gitlab:")) "GitLab · " + source.removePrefix("gitlab:")
+                            else "GitHub · $source", style = MaterialTheme.typography.bodySmall)
+                    }
                     if (app.notice.isNotBlank()) {
                         Text(app.notice, style = MaterialTheme.typography.bodyMedium,
                             color = if (app.risk == "high") MaterialTheme.colorScheme.error
@@ -419,7 +425,7 @@ fun CatalogDetail(
                     OutlinedButton(onClick = { openUrl(app.homepage) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(when {
-                            app.metadataOnly -> if (LocalEnglish.current) "GitHub project metadata" else "查看 GitHub 项目资料"
+                            app.metadataOnly -> ui("访问原项目")
                             via -> if (LocalEnglish.current) "Download Via Global APK" else "下载 Via 全球版 APK"
                             app.packageName == "org.fdroid.fdroid" -> "GitLab · fdroid/fdroidclient"
                             else -> ui("访问原项目")

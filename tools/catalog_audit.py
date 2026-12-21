@@ -57,6 +57,10 @@ def audit(app):
     data, err = fetch("/repos/" + repo)
     if err:
         return [(name, "REVIEW", f"无法核验公开仓库 {repo}：{err}")]
+    if data.get("full_name", "").lower() != repo.lower():
+        messages.append((name, "REVIEW", "仓库地址已变更，核对项目归属后同步主页和统计来源"))
+    if data.get("fork"):
+        messages.append((name, "REVIEW", "分叉仓库，核对收录的是原项目还是独立分支"))
     if data.get("private") or data.get("archived") or data.get("disabled"):
         messages.append((name, "FAIL", "仓库私有、已归档或不可用"))
     lic = (data.get("license") or {}).get("spdx_id", "")

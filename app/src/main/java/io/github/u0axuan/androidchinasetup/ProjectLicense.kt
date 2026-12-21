@@ -32,7 +32,7 @@ private val offlineLicenses = mapOf(
     "unpiloted0852/tagmacro" to "GPL-3.0",
     "xiaomengxinx/mygoolapk" to "Apache-2.0",
     "ximeiorg/xime" to "GPL-3.0",
-    "yukonga/ghostlock-app" to "Apache-2.0",
+    "lsposed/lsprivilege" to "GPL-3.0",
     "zhanghai/materialfiles" to "GPL-3.0",
     "zly2006/zhihu-plus-plus" to "AGPL-3.0",
 )
@@ -76,6 +76,7 @@ internal fun LicenseButton(app: CatalogApp, repo: String, live: String?, openUrl
     val url = when {
         id == "Olib" -> "https://github.com/shiyi-0x7f/olib-mobile/blob/main/LICENSE"
         app.packageName == "org.fdroid.fdroid" -> "https://f-droid.org/packages/org.fdroid.fdroid/"
+        app.metadataOnly && id.isBlank() -> app.homepage
         repo.isNotBlank() -> "https://github.com/$repo#license-1"
         app.packageName == "mark.via.gp" -> app.readmeUrl
         else -> app.homepage
@@ -83,7 +84,7 @@ internal fun LicenseButton(app: CatalogApp, repo: String, live: String?, openUrl
     AlertDialog(onDismissRequest = { visible = false }, title = { Text(title) },
         text = { Text(summary + label("\n\n以原项目对应版本的许可原文为准。", "\n\nThe upstream terms for your version govern.")) },
         confirmButton = {
-            TextButton(onClick = { openUrl(url) }) { Text(if (app.metadataOnly) label("查看项目资料", "View project metadata")
+            TextButton(onClick = { openUrl(url) }) { Text(if (app.metadataOnly && id.isBlank()) label("查看项目资料", "View project metadata")
                 else label("查看原项目声明", "View upstream terms")) }
         },
         dismissButton = { TextButton(onClick = { visible = false }) { Text(label("关闭", "Close")) } })

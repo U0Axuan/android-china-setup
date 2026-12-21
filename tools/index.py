@@ -17,6 +17,25 @@ def compact(repo, rel):
 def build():
     items = {}
     for app in json.load(open('catalog/apps.json')):
+        if app.get('delistedReason'): continue
+        if app.get('downloadMode') == 'external':
+            if app.get('packageName') == 'org.fdroid.fdroid':
+                try:
+                    with urllib.request.urlopen('https://gitlab.com/api/v4/projects/fdroid%2Ffdroidclient',timeout=12) as response:
+                        stars=json.load(response)['star_count']
+                    items['gitlab:fdroid/fdroidclient']={'meta':{'stargazers_count':int(stars)}}
+                except Exception as e: print('GitLab metadata',type(e).__name__)
+                continue
+            repo = app.get('repository') or re.sub(r'^https://(?:github[.]com/|api[.]github[.]com/repos/)', '', app['homepage'])
+            if not re.fullmatch(r'[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+',repo) or set(repo.split('/')) & {'.','..'}: continue
+            try:
+                meta=get(repo)
+                if meta['full_name'].lower() != repo.lower():
+                    print('Repository moved:',repo)
+                    continue
+                items[repo]={'meta':{k:meta.get(k) for k in ('default_branch','license','stargazers_count')}}
+            except Exception as e: print(repo,'metadata',type(e).__name__)
+            continue
         repo = app.get('repository','')
         if app.get('delistedReason') or not re.fullmatch(r'[\w.-]+/[\w.-]+',repo) or repo in items:
             continue

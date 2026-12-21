@@ -107,3 +107,6 @@ HelpRoot 补充维护账号、GitHub 公开元数据和许可状态，移除详�
 
 ## v0.9.3
 版本号 28，沿用固定签名，发布流程检查 v0.9.2 覆盖升级。验收记录见 GitHub Actions 的 Publish Signed Android v0.9.3。
+
+## 2026-12-21 全目录复核
+核对 42 个在架条目，4 个下架记录不参与刷新。40 个 GitHub 项目和 1 个 GitLab 项目分开读取统计，Via 使用全球版官网与 Google Play。DirtyFrag 为分叉，KSuRoot 已归档，保留说明。目录校验、变更检查、CLI 自测通过。Star 刷新需新版客户端。

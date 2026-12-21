@@ -81,6 +81,8 @@ def validate(data):
                     app.get("homepage") == "https://gitlab.com/fdroid/fdroidclient" and
                     app.get("readmeUrl") == "https://gitlab.com/fdroid/fdroidclient/-/blob/master/README.md"):
                 raise ValueError("F-Droid 必须使用 GitLab 官方客户端项目")
+        if urlsplit(str(app.get("homepage",""))).hostname == "api.github.com":
+            raise ValueError(f"{name} 项目主页不能使用 GitHub API")
         for field, limit in (("category",40),("summary",260),("readmeSnapshot",900)):
             value = app.get(field)
             if not isinstance(value, str) or not value.strip() or len(value) > limit:

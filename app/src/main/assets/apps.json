@@ -307,13 +307,13 @@
   {
     "name": "GhostLock",
     "category": "高级与 Root",
-    "summary": "涉及 Android 内核漏洞利用的高风险实验项目。",
-    "readmeSnapshot": "该项目与 Android 内核提权相关，可能受固件、内核和安全补丁影响。仅提供原项目入口，不在本工具内自动下载执行提权载荷。",
-    "homepage": "https://github.com/YuKongA/ghostlock-app",
-    "readmeUrl": "https://github.com/YuKongA/ghostlock-app#readme",
+    "summary": "LSPrivilege（原 GhostLock），由 LSPosed 维护的 Android 系统权限研究项目。",
+    "readmeSnapshot": "上游仓库已迁移到 LSPosed/LSPrivilege。此处保留 GhostLock 旧名，便于搜索。系统权限变更可能影响设备安全与稳定性。",
+    "homepage": "https://github.com/LSPosed/LSPrivilege",
+    "readmeUrl": "https://github.com/LSPosed/LSPrivilege",
     "downloadMode": "external",
     "risk": "high",
-    "notice": "高风险 · 仅原项目入口"
+    "notice": "高风险 · ACS 仅展示资料，不提供下载、安装或更新"
   },
   {
     "name": "DirtyFrag",
@@ -324,7 +324,7 @@
     "readmeUrl": "https://github.com/mitschud/DirtyFrag#readme",
     "downloadMode": "external",
     "risk": "high",
-    "notice": "高风险 · 需核对内核兼容性"
+    "notice": "分叉仓库 · 高风险 · 仅展示项目资料"
   },
   {
     "name": "KSuRoot",
@@ -335,7 +335,7 @@
     "readmeUrl": "https://github.com/hmascs/KSuRoot#readme",
     "downloadMode": "external",
     "risk": "high",
-    "notice": "高风险 · 仅原项目入口"
+    "notice": "上游已归档 · 高风险 · 仅展示项目资料"
   },
   {
     "name": "iDroid",
@@ -572,8 +572,8 @@
     "category": "高级与 Root",
     "summary": "HelpRoot 是面向 Android 的临时 Root 工具，项目资料由 GitHub 账号 80290457 维护。",
     "readmeSnapshot": "项目名称：Help Root（HelpRoot）\n\n公开资料来源：GitHub · 80290457/helproot。项目涉及 Android 系统权限管理，临时高权限也可能影响系统稳定性和个人数据安全。\n\n许可协议：GitHub 未标明可识别的许可证，暂无法确认修改、分发或商用授权。",
-    "homepage": "https://api.github.com/repos/80290457/helproot",
-    "readmeUrl": "https://api.github.com/repos/80290457/helproot",
+    "homepage": "https://github.com/80290457/helproot",
+    "readmeUrl": "https://github.com/80290457/helproot",
     "downloadMode": "external",
     "risk": "high",
     "notice": "高风险 · ACS 仅展示资料，不提供下载、安装或更新"

@@ -23,7 +23,7 @@ class UpstreamRepository(private val context: Context) {
             val obj = JSONObject(json)
             UpstreamInfo(
                 publishedAt = obj.optString("publishedAt"),
-                stars = obj.optInt("stars").takeIf { it >= 0 },
+                stars = obj.optInt("stars", -1).takeIf { it >= 0 },
                 logo = obj.optString("logo").takeIf { logoPath.isNotBlank() &&
                     obj.optString("iconPath") == logoPath }.orEmpty(),
                 readme = obj.optString("readme"),
@@ -40,7 +40,8 @@ class UpstreamRepository(private val context: Context) {
     }
 
     private fun getJson(address: String, options: NetworkOptions): JSONObject {
-        require(URL(address).protocol == "https" && URL(address).host == "api.github.com")
+        require((URL(address).protocol == "https" && URL(address).host == "api.github.com") ||
+            address == "https://gitlab.com/api/v4/projects/fdroid%2Ffdroidclient")
         val connection = URL(address).openConnection(options.connectionProxy()) as HttpURLConnection
         try {
             connection.connectTimeout = 6000
@@ -72,6 +73,30 @@ class UpstreamRepository(private val context: Context) {
         return raw
     }
 
+    internal fun projectStats(source: String, id: String, options: NetworkOptions): UpstreamInfo {
+        val old = cached(source, catalogId = id)
+        val gitlab = source == "gitlab:fdroid/fdroidclient"
+        if (!gitlab && !source.matches(Regex("""[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"""))) return old
+        val data = runCatching {
+            officialLookup(api = {
+                if (gitlab) {
+                    val json = getJson("https://gitlab.com/api/v4/projects/fdroid%2Ffdroidclient", options)
+                    JSONObject().put("stargazers_count", json.getInt("star_count"))
+                } else getJson("https://api.github.com/repos/$source", options).also {
+                    require(it.getString("full_name").equals(source, true))
+                }
+            }, web = { SignedIndex.item(context, options, source).getJSONObject("meta") })
+        }.getOrNull() ?: return old
+        val stars = data.optInt("stargazers_count", -1).takeIf { it >= 0 } ?: return old
+        val license = data.optJSONObject("license")?.optString("spdx_id")
+        val saved = JSONObject().put("stars", stars).put("license", license)
+        synchronized(lock) {
+            prefs.edit().putString(key(id), saved.toString())
+                .putLong(key(id) + "-verified-release-time", System.currentTimeMillis()).apply()
+        }
+        return UpstreamInfo(stars = stars, license = license)
+    }
+
     /** Called on a worker, not from a Compose composition or scrolling callback. */
     fun update(repo: String, logoPath: String = "", preferred: String = "", catalogId: String = repo, options: NetworkOptions = NetworkOptions()): UpstreamInfo {
         if (!Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""").matches(repo)) return UpstreamInfo()
@@ -99,7 +124,7 @@ class UpstreamRepository(private val context: Context) {
             verifyCuratedIcon(repo, branch, logoPath, options)
         }
         val info = old.copy(
-            stars = meta?.optInt("stargazers_count")?.takeIf { it >= 0 } ?: old.stars,
+            stars = meta?.optInt("stargazers_count", -1)?.takeIf { it >= 0 } ?: old.stars,
             logo = logo, logoPath = logoPath,
             version = fetched?.first ?: old.version,
             publishedAt = fetched?.second?.takeUnless { it.isBlank() && fetched.first == old.version } ?: old.publishedAt,
@@ -140,7 +165,7 @@ internal fun UpstreamInfo.withCatalogVersion(snapshot: String): UpstreamInfo {
 }
 
 internal fun refreshTargets(apps: List<CatalogApp>, installed: Set<String>, visible: Set<String>) =
-    apps.filter { it.repository.isNotBlank() && (it.catalogId in visible || it.packageName in installed) }
+    apps.filter { it.statsSource.isNotBlank() && (it.catalogId in visible || it.packageName in installed) }
 
 // Only translate releases whose package version was verified in the signed APK.
 internal fun apkVersionForTag(repo: String, tag: String): String = when (repo to tag) {

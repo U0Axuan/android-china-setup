@@ -27,13 +27,25 @@ data class CatalogApp(
     val apkAssetName: String = "",
     val delistedReason: String = ""
 ) {
-    val catalogId: String get() = if (edition.isEmpty()) repository else "$repository:$edition"
+    // Public project statistics are independent of package acquisition and release checks.
+    val statsSource: String get() {
+        if (repository.isNotBlank()) return repository
+        if (packageName == "org.fdroid.fdroid") return "gitlab:fdroid/fdroidclient"
+        val source = homepage.removePrefix("https://github.com/").removePrefix("https://api.github.com/repos/")
+        return source.takeIf { source != homepage && it.matches(Regex("""[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+""")) &&
+            it.split("/").none { part -> part == "." || part == ".." } }.orEmpty()
+    }
+    val catalogId: String get() = when {
+        edition.isNotEmpty() -> "$repository:$edition"
+        repository.isBlank() && statsSource.isNotBlank() -> "stats:$statsSource"
+        else -> repository
+    }
     val apkSelector: String get() = if (apkAssetName.isEmpty()) preferredApkRegex
         else Regex.escape(apkAssetName).let { "^$it$" }
     val canDownload: Boolean get() =
         delistedReason.isBlank() && repository.isNotBlank() && downloadMode == "auto" && risk != "high"
     val metadataOnly: Boolean get() = externalOnly && repository.isBlank() &&
-        homepage.startsWith("https://api.github.com/repos/") && homepage == readmeUrl
+        statsSource.isNotBlank() && homepage == readmeUrl
     val externalOnly: Boolean get() = !canDownload
 }
 

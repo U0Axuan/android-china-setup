@@ -116,10 +116,10 @@ class MainActivity : ComponentActivity() {
 
         fun network() = NetworkOptions(proxy, proxyType, host.trim(), port.toIntOrNull() ?: 0)
         val upstream = remember { UpstreamRepository(this) }
-        var cachedMetadata by remember { mutableStateOf(initialApps.filter { it.repository.isNotBlank() }
-            .associate { it.catalogId to upstream.cached(it.repository, it.logoPath, it.catalogId) }) }
+        var cachedMetadata by remember { mutableStateOf(initialApps.filter { it.statsSource.isNotBlank() }
+            .associate { it.catalogId to upstream.cached(it.statsSource, it.logoPath, it.catalogId) }) }
         val metadata = remember(apps, cachedMetadata) {
-            apps.filter { it.repository.isNotBlank() }.associate { app ->
+            apps.filter { it.statsSource.isNotBlank() }.associate { app ->
                 val cached = cachedMetadata[app.catalogId] ?: UpstreamInfo()
                 app.catalogId to cached.withCatalogVersion(app.releaseVersion)
             }
@@ -137,7 +137,9 @@ class MainActivity : ComponentActivity() {
             Thread {
                 metadataSemaphore.acquireUninterruptibly()
                 try {
-                    val result = upstream.update(app.repository, app.logoPath, app.apkSelector, id, options)
+                    val result = if (app.canDownload)
+                        upstream.update(app.repository, app.logoPath, app.apkSelector, id, options)
+                    else upstream.projectStats(app.statsSource, id, options)
                     runOnUiThread { cachedMetadata = cachedMetadata + (id to result) }
                 } finally {
                     metadataSemaphore.release()
@@ -504,7 +506,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onInstall = ::installDownloaded,
                                 onVisible = { app ->
-                                    if (app.repository.isNotBlank()) {
+                                    if (app.statsSource.isNotBlank()) {
                                         visibleIds.add(app.catalogId)
                                         loadMetadata(app, force = metadata[app.catalogId]?.logoPath != app.logoPath)
                                     }
