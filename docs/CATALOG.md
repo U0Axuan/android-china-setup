@@ -57,3 +57,7 @@ git push
 - F-Droid 的项目页固定为 https://gitlab.com/fdroid/fdroidclient ，README 使用该项目 master 分支。核对 GitLab 标签和许可，安装入口仅使用 https://f-droid.org/F-Droid.apk 。保留包名 org.fdroid.fdroid，使用 external，留空 GitHub repository，禁止将 GitLab 路径拼接到 GitHub。
 - Via 只收录全球版。对照 https://github.com/tuyafeng/Via 的 Download Global Version，下载 https://res.viayoo.com/v1/via-release.apk 后核验包名 mark.via.gp 和签名连续性。禁止使用中国版、通用官网、地区跳转或镜像回退。链接失效时暂停分发，待重新核验。翻译仓库不能作为浏览器开源依据。
 - 为兼容旧客户端，Via 的 homepage 指向全球版 APK，readmeUrl 仅指向全球版 Google Play 详情。两项均需同步更新在线与内置目录、客户端来源校验及 tools/catalog.py，执行 validate 和 selftest。涉及包名时同时检查 AndroidManifest 的 queries。
+
+### 项目资料和安装权限
+
+项目简介、来源、协议状态与安装权限分开维护。详情页不得按项目名称隐藏资料。仅提供 GitHub 公开元数据的条目，主页和说明指向同一个仓库资料 API，使用 external 模式，不填写下载仓库和包名。摘要须标注来源，不能用风险提示替代简介，也不能将摘要标为作者原文。未核实协议时显示待核实。风险提示独立显示，禁止为高风险条目启用自动下载或更新。

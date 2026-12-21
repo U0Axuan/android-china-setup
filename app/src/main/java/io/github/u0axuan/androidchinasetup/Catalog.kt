@@ -32,6 +32,8 @@ data class CatalogApp(
         else Regex.escape(apkAssetName).let { "^$it$" }
     val canDownload: Boolean get() =
         delistedReason.isBlank() && repository.isNotBlank() && downloadMode == "auto" && risk != "high"
+    val metadataOnly: Boolean get() = externalOnly && repository.isBlank() &&
+        homepage.startsWith("https://api.github.com/repos/") && homepage == readmeUrl
     val externalOnly: Boolean get() = !canDownload
 }
 

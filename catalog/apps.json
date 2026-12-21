@@ -570,12 +570,12 @@
   {
     "name": "HelpRoot",
     "category": "高级与 Root",
-    "summary": "临时 Root 工具风险说明，仅供了解设备安全影响。",
-    "readmeSnapshot": "此类工具涉及系统提权，可能造成隐私泄露、系统不稳定或数据丢失。请保持系统和安全补丁更新。",
-    "homepage": "https://raw.githubusercontent.com/U0Axuan/android-china-setup/main/docs/HelpRoot-risk.md",
-    "readmeUrl": "https://raw.githubusercontent.com/U0Axuan/android-china-setup/main/docs/HelpRoot-risk.md",
+    "summary": "HelpRoot 是面向 Android 的临时 Root 工具，项目资料由 GitHub 账号 80290457 维护。",
+    "readmeSnapshot": "项目名称：Help Root（HelpRoot）\n\n公开资料来源：GitHub · 80290457/helproot。项目涉及 Android 系统权限管理，临时高权限也可能影响系统稳定性和个人数据安全。\n\n许可协议：GitHub 未标明可识别的许可证，暂无法确认修改、分发或商用授权。",
+    "homepage": "https://api.github.com/repos/80290457/helproot",
+    "readmeUrl": "https://api.github.com/repos/80290457/helproot",
     "downloadMode": "external",
     "risk": "high",
-    "notice": "仅风险说明 · 不提供下载或运行入口"
+    "notice": "高风险 · ACS 仅展示资料，不提供下载、安装或更新"
   }
 ]

@@ -377,7 +377,7 @@ fun CatalogDetail(
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(ui(app.category), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary)
-                        if (app.name != "HelpRoot") LicenseButton(app, repo, upstream?.license, openUrl)
+                        LicenseButton(app, repo, upstream?.license, openUrl)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CatalogIcon(app, installed, upstream)
@@ -400,7 +400,7 @@ fun CatalogDetail(
                         if (app.repository == "ppy/osu") {
                             TextButton(onClick = { onPreview(app) }, enabled = !busy) { Text(ui("下载 tachyon 预览版")) }
                         }
-                    } else if (app.risk == "high" && app.name != "HelpRoot") {
+                    } else if (app.risk == "high" && !app.metadataOnly) {
                         Text(ui("高风险系统工具仅展示原项目，不在本工具内自动下载或运行提权程序。"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error)
@@ -412,13 +412,14 @@ fun CatalogDetail(
                             Text(if (LocalEnglish.current) "Download official APK" else "下载官方 APK")
                         }
                     }
-                    if (app.name != "HelpRoot") OutlinedButton(onClick = { openUrl(fullUrl) },
+                    if (fullUrl != app.homepage) OutlinedButton(onClick = { openUrl(fullUrl) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (via) "Google Play" else ui("阅读原项目 README 全文"))
                     }
-                    if (app.name != "HelpRoot") OutlinedButton(onClick = { openUrl(app.homepage) },
+                    OutlinedButton(onClick = { openUrl(app.homepage) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(when {
+                            app.metadataOnly -> if (LocalEnglish.current) "GitHub project metadata" else "查看 GitHub 项目资料"
                             via -> if (LocalEnglish.current) "Download Via Global APK" else "下载 Via 全球版 APK"
                             app.packageName == "org.fdroid.fdroid" -> "GitLab · fdroid/fdroidclient"
                             else -> ui("访问原项目")
@@ -430,7 +431,7 @@ fun CatalogDetail(
                         }
                     }
                     HorizontalDivider()
-                    Text(if (app.name == "HelpRoot") (if (LocalEnglish.current) "Risk notice" else "风险说明") else if (parts.isEmpty()) ui("README 快照") else ui("原作者 README"),
+                    Text(if (app.metadataOnly) (if (LocalEnglish.current) "Project overview" else "项目简介") else if (parts.isEmpty()) ui("README 快照") else ui("原作者 README"),
                         style = MaterialTheme.typography.titleMedium)
                     if (current != null && path != null && current.paths.size > 1) {
                         ReadmeLanguagePicker(current, path) { choice = it; reader.select(it) }

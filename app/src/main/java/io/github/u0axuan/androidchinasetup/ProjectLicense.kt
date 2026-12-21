@@ -83,7 +83,8 @@ internal fun LicenseButton(app: CatalogApp, repo: String, live: String?, openUrl
     AlertDialog(onDismissRequest = { visible = false }, title = { Text(title) },
         text = { Text(summary + label("\n\n以原项目对应版本的许可原文为准。", "\n\nThe upstream terms for your version govern.")) },
         confirmButton = {
-            TextButton(onClick = { openUrl(url) }) { Text(label("查看原项目声明", "View upstream terms")) }
+            TextButton(onClick = { openUrl(url) }) { Text(if (app.metadataOnly) label("查看项目资料", "View project metadata")
+                else label("查看原项目声明", "View upstream terms")) }
         },
         dismissButton = { TextButton(onClick = { visible = false }) { Text(label("关闭", "Close")) } })
 }

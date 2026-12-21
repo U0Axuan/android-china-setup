@@ -16,7 +16,13 @@ class CatalogDecemberTest {
     @Test fun catalogSelectsCorrectVariants() {
         val apps = Catalog.parse(File("src/main/assets/apps.json").readText()).associateBy { it.name }
         assertFalse("FuoEvolve" in apps)
-        assertFalse(apps.getValue("HelpRoot").canDownload)
+        val info = apps.getValue("HelpRoot")
+        assertFalse(info.canDownload)
+        assertTrue(info.metadataOnly)
+        assertTrue(info.copy(name = "Example").metadataOnly)
+        assertTrue(info.readmeSnapshot.contains("80290457/helproot"))
+        assertTrue(info.packageName.isBlank() && info.repository.isBlank())
+        assertFalse(info.copy(downloadMode = "auto", repository = "test/example").canDownload)
         assertFalse(apps.getValue("SukiSU Nova").canDownload)
         assertFalse("QPlayer Next" in apps)
         val qplayer = apps.getValue("QPlayer")
