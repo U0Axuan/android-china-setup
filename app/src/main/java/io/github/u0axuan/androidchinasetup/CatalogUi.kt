@@ -325,13 +325,14 @@ fun CatalogDetail(
     val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion }, app.repository == "ppy/osu")
     val context = LocalContext.current.applicationContext
     val repo = app.readmeRepository
-    val reader = remember(repo) { ReadmeReader(context, repo) }
+    val documentSource = app.statsSource
+    val reader = remember(documentSource) { ReadmeReader(context, documentSource) }
     var index by remember(reader) { mutableStateOf(reader.cachedIndex()) }
-    var choice by rememberSaveable(repo) { mutableStateOf(reader.choice()) }
+    var choice by rememberSaveable(documentSource) { mutableStateOf(reader.choice()) }
     var retry by remember(reader) { mutableStateOf(0) }
     var discoveryFailed by remember(reader) { mutableStateOf(false) }
     LaunchedEffect(reader, retry) {
-        if (repo.isNotBlank()) {
+        if (documentSource.isNotBlank()) {
             discoveryFailed = false
             val result = withContext(Dispatchers.IO) { runCatching { reader.discover() } }
             result.onSuccess { index = it }.onFailure { discoveryFailed = true }
@@ -352,10 +353,17 @@ fun CatalogDetail(
         }
     }
     val markdown = if (body.isNotBlank()) body else if (path == current?.original) upstream?.readme.orEmpty() else ""
-    val fullUrl = if (path == null || current == null) app.readmeUrl else
+    val fullUrl = if (repo.isBlank() || path == null || current == null) app.readmeUrl else
         "https://github.com/$repo/blob/${Uri.encode(current.ref, "/")}/${Uri.encode(path, "/")}"
     val documentUrl = fullUrl.takeIf { path != null && current != null }
-    val parts = remember(markdown, documentUrl, app.risk) {
+    var preview by rememberSaveable(documentSource) { mutableStateOf(false) }
+    val canViewSource = app.risk != "high" && body.isNotBlank()
+    val showSource = canViewSource && !preview
+    val sourceBlocks = remember(body, showSource) {
+        if (showSource) ReadmeSource.blocks(body) else emptyList()
+    }
+    val parts = remember(markdown, documentUrl, app.risk, showSource) {
+        if (showSource) return@remember emptyList<ReadmePart>()
         val parsed = ReadmeDocument.parse(markdown, documentUrl)
         if (app.risk == "high") projectOverview(parsed) else parsed
     }
@@ -435,6 +443,7 @@ fun CatalogDetail(
                     }
                     HorizontalDivider()
                     Text(when {
+                        showSource -> if (LocalEnglish.current) "README source" else "README 原文"
                         parts.isEmpty() -> ui("README 快照")
                         app.risk == "high" -> if (LocalEnglish.current) "Upstream README excerpts" else "原作者 README 节选"
                         else -> ui("原作者 README")
@@ -443,21 +452,36 @@ fun CatalogDetail(
                     if (current != null && path != null && current.paths.size > 1) {
                         ReadmeLanguagePicker(current, path) { choice = it; reader.select(it) }
                     }
+                    if (canViewSource) {
+                        TextButton(onClick = { preview = !preview }) {
+                            Text(if (showSource) {
+                                if (LocalEnglish.current) "Markdown preview" else "排版预览"
+                            } else if (LocalEnglish.current) "README source" else "README 原文")
+                        }
+                    }
                     if (loading && body.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (discoveryFailed && !failed) TextButton(onClick = { retry++ }) { Text(ui("获取 README 语言列表 · 重试")) }
                     if (failed) TextButton(onClick = { retry++ }) {
                         Text(if (body.isBlank()) ui("此语言暂时无法加载 · 重试") else ui("正在显示缓存 · 重新获取"))
                     }
                     Text(when {
+                        showSource -> path.orEmpty()
                         parts.isEmpty() -> ui("离线摘要")
                         app.risk == "high" -> if (LocalEnglish.current) "Overview and attribution only" else "展示简介、声明及署名等内容，省略操作步骤"
-                        else -> ui("原文已排版 · 已省略网页徽章与图片")
+                        else -> if (LocalEnglish.current) "Preview may omit content" else "排版预览可能省略内容"
                     },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (parts.isEmpty()) {
+            if (showSource) {
+                items(sourceBlocks.size, key = { "source-" + it }) { index ->
+                    SelectionContainer {
+                        Text(sourceBlocks[index], fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            } else if (parts.isEmpty()) {
                 item(key = "offline-readme") {
                     Surface(shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerLow) {

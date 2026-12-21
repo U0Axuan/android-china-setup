@@ -280,7 +280,7 @@ try:
             raise AssertionError("Unexpected surface while opening README")
         root=dump("02_readme_retry_"+str(attempt))
     assert_check("Upstream README area displayed",bool(matches(root,"README")))
-    assert_check("README is cached or offline",bool(matches(root,"离线摘要")) or bool(matches(root,"原文已排版")))
+    assert_check("README is cached or offline",bool(matches(root,"离线摘要")) or bool(matches(root,"README 原文")))
     assert_check("Original README link",bool(matches(root,"阅读原项目 README 全文")))
     assert_check("Original project link",bool(matches(root,"访问原项目",True)))
     shot("02_readme_snapshot")
@@ -563,14 +563,18 @@ try:
 
     try:
         launch_fixture_detail()
-        assert_check("Chinese README is the initial document", find("中文阅读测试", True) is not None)
+        assert_check("Chinese README is the initial document", find("# 中文阅读测试", True) is not None)
+        click("排版预览", True)
+        assert_check("Rendered heading", find("中文阅读测试", True) is not None)
+        click("README 原文", True)
+        assert_check("Original heading remains intact", find("# 中文阅读测试", True) is not None)
         if matches(dump(), "README 语言"):
             click("README 语言")
         click("英语", True)
-        assert_check("Language selection changes the document", find("English fixture", True) is not None)
+        assert_check("Language selection changes the document", find("# English fixture", True) is not None)
         adb("shell", "am", "force-stop", PACKAGE)
         launch_fixture_detail()
-        assert_check("Offline restart retains selected document", find("English fixture", True) is not None)
+        assert_check("Offline restart retains selected document", find("# English fixture", True) is not None)
     finally:
         adb("shell", "svc", "wifi", "enable")
         adb("shell", "svc", "data", "enable")

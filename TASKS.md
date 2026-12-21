@@ -87,3 +87,6 @@ v0.8.9 发布验收包括固定签名、Android 11/15 从 v0.8.8 覆盖安装，
 - [x] v0.9.4 发布配置、双语公告及 KSuRoot 归档提示回归断言同步。
 
 - [x] 资料展示权限与 GitHub README 获取分离，加入外部项目 README 回退和节选测试。
+
+- [x] README 原文和 Markdown 预览分离，新增 GitLab F-Droid 原文读取、长文和 Unicode 完整性测试。
+- [ ] 高风险项目仍为节选，未实现全部项目无条件全文展示。

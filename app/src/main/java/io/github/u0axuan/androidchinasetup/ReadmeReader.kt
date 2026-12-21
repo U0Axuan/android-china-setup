@@ -25,16 +25,7 @@ internal class ReadmeReader(private val context: Context, private val repo: Stri
             conn.readTimeout = 7000
             conn.setRequestProperty("User-Agent", "Android-China-Setup")
             require(conn.responseCode == 200)
-            return conn.inputStream.bufferedReader().use { reader ->
-                val out = StringBuilder()
-                val buffer = CharArray(4096)
-                while (out.length < limit) {
-                    val n = reader.read(buffer, 0, minOf(buffer.size, limit - out.length))
-                    if (n < 0) break
-                    out.append(buffer, 0, n)
-                }
-                out.toString()
-            }
+            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { ReadmeSource.read(it, limit) }
         } finally { conn.disconnect() }
     }
 
@@ -48,11 +39,12 @@ internal class ReadmeReader(private val context: Context, private val repo: Stri
     }.getOrNull()
 
     fun discover(): ReadmeIndex {
+        if (repo == "gitlab:fdroid/fdroidclient") return ReadmeIndex("README.md", listOf("README.md"), "master", null)
         val cached = cachedIndex()
         if (cached != null && System.currentTimeMillis() - prefs.getLong(key + ":time", 0) in 0L..86_400_000L) return cached
         require(repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")))
         val base = "https://api.github.com/repos/$repo"
-        val entry = officialLookup(api = { JSONObject(request("$base/readme", 1_000_000)) },
+        val entry = officialLookup(api = { JSONObject(request("$base/readme", 2_000_000)) },
             web = { SignedIndex.readme(context, network(), repo) })
         val original = entry.getString("path")
         val raw = entry.getString("download_url")
@@ -62,7 +54,9 @@ internal class ReadmeReader(private val context: Context, private val repo: Stri
         require(location.endsWith("/$original"))
         val ref = location.removeSuffix("/$original")
         require(ref.isNotBlank() && !ref.contains(".."))
-        val body = String(Base64.decode(entry.getString("content"), Base64.DEFAULT), Charsets.UTF_8).take(48000)
+        val body = if (entry.optString("content").isNotBlank()) {
+            String(Base64.decode(entry.getString("content"), Base64.DEFAULT), Charsets.UTF_8)
+        } else request(raw, ReadmeSource.LIMIT)
         if (body.isNotBlank()) save(original, body)
         val paths = linkedSetOf(original)
         paths.addAll(ReadmeLanguages.linkedPaths(repo, ref, original, body))
@@ -82,15 +76,23 @@ internal class ReadmeReader(private val context: Context, private val repo: Stri
         return index
     }
 
-    fun cached(path: String) = prefs.getString(key + path, "").orEmpty()
+    fun cached(path: String): String {
+        val value = prefs.getString(key + path, "").orEmpty()
+        // A legacy cache at exactly the old cutoff cannot prove completeness.
+        return if (value.length == 48000 && !prefs.getBoolean(key + path + ":whole", false)) "" else value
+    }
     private fun save(path: String, body: String) {
-        prefs.edit().putString(key + path, body).putLong(key + path + ":time", System.currentTimeMillis()).apply()
+        prefs.edit().putString(key + path, body).putBoolean(key + path + ":whole", true).putLong(key + path + ":time", System.currentTimeMillis()).apply()
     }
     fun read(index: ReadmeIndex, path: String): String {
         require(path in index.paths)
         val cached = cached(path)
         if (cached.isNotBlank() && System.currentTimeMillis() - prefs.getLong(key + path + ":time", 0) in 0L..86_400_000L) return cached
-        return request("https://raw.githubusercontent.com/$repo/${Uri.encode(index.ref, "/")}/${Uri.encode(path, "/")}", 48000)
+        if (repo == "gitlab:fdroid/fdroidclient") {
+            return request("https://gitlab.com/fdroid/fdroidclient/-/raw/master/README.md", ReadmeSource.LIMIT)
+                .also { require(it.isNotBlank() && !it.trimStart().startsWith("<!doctype html", true)); save(path, it) }
+        }
+        return request("https://raw.githubusercontent.com/$repo/${Uri.encode(index.ref, "/")}/${Uri.encode(path, "/")}", ReadmeSource.LIMIT)
             .also { require(it.isNotBlank()); save(path, it) }
     }
 }
