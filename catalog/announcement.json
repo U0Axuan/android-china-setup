@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.5",
+  "id": "v0.9.6",
   "active": true,
-  "zh": "v0.9.5 修复 GhostLock 和 HelpRoot 跳过 README 的问题。高风险项目展示原文节选，保留下载与更新限制。",
-  "en": "v0.9.5 restores upstream README retrieval for GhostLock and HelpRoot. High-risk entries show excerpts and remain view-only.",
+  "zh": "v0.9.6 普通项目默认展示 README 原文，可切换排版预览。修复长文截断，新增 F-Droid 原文读取。高风险项目仍展示节选。",
+  "en": "v0.9.6 adds README source and preview modes, fixes text truncation and supports F-Droid on GitLab. High-risk entries still show excerpts.",
   "history": [
+    {
+      "id": "v0.9.5",
+      "zh": "v0.9.5 修复 GhostLock 和 HelpRoot 跳过 README 的问题。高风险项目展示原文节选，保留下载与更新限制。",
+      "en": "v0.9.5 restores upstream README retrieval for GhostLock and HelpRoot. High-risk entries show excerpts and remain view-only."
+    },
     {
       "id": "v0.9.4",
       "zh": "v0.9.4 修正 GhostLock 和 HelpRoot 项目主页，补齐仅展示项目和 F-Droid 的 Star 数。下载与更新权限保持不变。",

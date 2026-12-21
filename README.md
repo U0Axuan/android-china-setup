@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.9.5** 仅展示项目同样读取上游 README，区分原文节选、缓存和离线摘要。
+> **v0.9.6** 普通项目可切换 README 原文与排版预览，F-Droid 支持 GitLab 原文。高风险项目仍显示节选。
 
-[本次更新说明](docs/RELEASE_NOTES_v0.9.5.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次更新说明](docs/RELEASE_NOTES_v0.9.6.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能
