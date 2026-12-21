@@ -14,6 +14,12 @@ def compact(repo, rel):
               and a['browser_download_url'].startswith('https://github.com/'+repo+'/releases/download/')]
     return dict(tag_name=tag, published_at=rel['published_at'], assets=assets)
 
+def add_readme(repo,item):
+    doc = get(repo,'/readme')
+    if doc['encoding']=='base64' and doc.get('download_url'):
+        item['doc'] = dict(url=doc['download_url'],path=doc['path'],
+                    hash=hashlib.sha256(base64.b64decode(doc['content'])).hexdigest())
+
 def build():
     items = {}
     for app in json.load(open('catalog/apps.json')):
@@ -34,6 +40,7 @@ def build():
                     print('Repository moved:',repo)
                     continue
                 items[repo]={'meta':{k:meta.get(k) for k in ('default_branch','license','stargazers_count')}}
+                add_readme(repo,items[repo])
             except Exception as e: print(repo,'metadata',type(e).__name__)
             continue
         repo = app.get('repository','')
@@ -56,10 +63,7 @@ def build():
         try:
             meta = get(repo)
             item['meta'] = {k:meta.get(k) for k in ('default_branch','license','stargazers_count')}
-            doc = get(repo,'/readme')
-            if doc['encoding']=='base64' and doc.get('download_url'):
-                item['doc'] = dict(url=doc['download_url'],path=doc['path'],
-                    hash=hashlib.sha256(base64.b64decode(doc['content'])).hexdigest())
+            add_readme(repo,item)
         except Exception as e: print(repo,'metadata',type(e).__name__)
     assert items['U0Axuan/android-china-setup']['stable'][0]['assets']
     assert sum(bool(v.get('stable')) for v in items.values()) >= len(items)//2

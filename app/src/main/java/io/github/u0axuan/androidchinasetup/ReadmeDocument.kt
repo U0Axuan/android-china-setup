@@ -240,3 +240,22 @@ object ReadmeDocument {
             htmlText(raw.take(2000)))) }
     }
 }
+
+/** Keep non-operational excerpts in source order without active links or command blocks. */
+internal fun projectOverview(parts: List<ReadmePart>): List<ReadmePart> {
+    val section = Regex("overview|about|introduction|credits|licen[cs]e|disclaimer|acknowledg|简介|概述|声明|致谢|许可|版权|风险提示", RegexOption.IGNORE_CASE)
+    val instructions = Regex("https?://|adb |shell |payload|exploit|download|click |install |run |execute |下载|执行|运行|点击|命令|步骤|操作方法|教程|载荷|安装|刷入", RegexOption.IGNORE_CASE)
+    var visible = true
+    var headingSeen = false
+    return parts.mapNotNull { part ->
+        if (part.type == ReadmePart.Type.HEADING) {
+            visible = (!headingSeen && part.depth == 1) || section.containsMatchIn(part.text)
+            headingSeen = true
+        }
+        if (!visible || part.type !in setOf(ReadmePart.Type.HEADING, ReadmePart.Type.PARAGRAPH,
+                ReadmePart.Type.QUOTE, ReadmePart.Type.BULLET)) return@mapNotNull null
+        if (part.spans.any { it.kind == MarkdownSpan.Kind.CODE } || instructions.containsMatchIn(part.text))
+            return@mapNotNull null
+        part.copy(spans = part.spans.filterNot { it.kind == MarkdownSpan.Kind.LINK })
+    }
+}

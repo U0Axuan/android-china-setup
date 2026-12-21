@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.4",
+  "id": "v0.9.5",
   "active": true,
-  "zh": "v0.9.4 修正 GhostLock 和 HelpRoot 项目主页，补齐仅展示项目和 F-Droid 的 Star 数。下载与更新权限保持不变。",
-  "en": "v0.9.4 corrects the GhostLock and HelpRoot homepages and displays stars for informational projects and F-Droid. Download and update permissions are unchanged.",
+  "zh": "v0.9.5 修复 GhostLock 和 HelpRoot 跳过 README 的问题。高风险项目展示原文节选，保留下载与更新限制。",
+  "en": "v0.9.5 restores upstream README retrieval for GhostLock and HelpRoot. High-risk entries show excerpts and remain view-only.",
   "history": [
+    {
+      "id": "v0.9.4",
+      "zh": "v0.9.4 修正 GhostLock 和 HelpRoot 项目主页，补齐仅展示项目和 F-Droid 的 Star 数。下载与更新权限保持不变。",
+      "en": "v0.9.4 corrects the GhostLock and HelpRoot homepages and displays stars for informational projects and F-Droid. Download and update permissions are unchanged."
+    },
     {
       "id": "v0.9.3",
       "zh": "v0.9.3 恢复 HelpRoot 项目简介、公开资料入口和许可状态。ACS 仍不提供该项目的下载、安装或更新。",

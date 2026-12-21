@@ -324,13 +324,7 @@ fun CatalogDetail(
 ) {
     val versions = AppVersions(installed, upstream?.version.orEmpty().ifBlank { app.releaseVersion }, app.repository == "ppy/osu")
     val context = LocalContext.current.applicationContext
-    val repo = remember(app.repository, app.readmeUrl, app.metadataOnly) {
-        if (app.metadataOnly) return@remember ""
-        app.repository.ifBlank {
-            val uri = Uri.parse(app.readmeUrl)
-            if (uri.host == "github.com") uri.pathSegments.take(2).joinToString("/") else ""
-        }
-    }
+    val repo = app.readmeRepository
     val reader = remember(repo) { ReadmeReader(context, repo) }
     var index by remember(reader) { mutableStateOf(reader.cachedIndex()) }
     var choice by rememberSaveable(repo) { mutableStateOf(reader.choice()) }
@@ -361,7 +355,10 @@ fun CatalogDetail(
     val fullUrl = if (path == null || current == null) app.readmeUrl else
         "https://github.com/$repo/blob/${Uri.encode(current.ref, "/")}/${Uri.encode(path, "/")}"
     val documentUrl = fullUrl.takeIf { path != null && current != null }
-    val parts = remember(markdown, documentUrl) { ReadmeDocument.parse(markdown, documentUrl) }
+    val parts = remember(markdown, documentUrl, app.risk) {
+        val parsed = ReadmeDocument.parse(markdown, documentUrl)
+        if (app.risk == "high") projectOverview(parsed) else parsed
+    }
     val summaryParts = remember(app.summary, documentUrl) { ReadmeDocument.parse(app.summary, documentUrl) }
     val snapshotParts = remember(app.readmeSnapshot, documentUrl) { ReadmeDocument.parse(app.readmeSnapshot, documentUrl) }
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
@@ -418,7 +415,7 @@ fun CatalogDetail(
                             Text(if (LocalEnglish.current) "Download official APK" else "下载官方 APK")
                         }
                     }
-                    if (fullUrl != app.homepage) OutlinedButton(onClick = { openUrl(fullUrl) },
+                    if (app.risk != "high" && fullUrl != app.homepage) OutlinedButton(onClick = { openUrl(fullUrl) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (via) "Google Play" else ui("阅读原项目 README 全文"))
                     }
@@ -437,17 +434,25 @@ fun CatalogDetail(
                         }
                     }
                     HorizontalDivider()
-                    Text(if (app.metadataOnly) (if (LocalEnglish.current) "Project overview" else "项目简介") else if (parts.isEmpty()) ui("README 快照") else ui("原作者 README"),
+                    Text(when {
+                        parts.isEmpty() -> ui("README 快照")
+                        app.risk == "high" -> if (LocalEnglish.current) "Upstream README excerpts" else "原作者 README 节选"
+                        else -> ui("原作者 README")
+                    },
                         style = MaterialTheme.typography.titleMedium)
                     if (current != null && path != null && current.paths.size > 1) {
                         ReadmeLanguagePicker(current, path) { choice = it; reader.select(it) }
                     }
                     if (loading && body.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (discoveryFailed && current == null) TextButton(onClick = { retry++ }) { Text(ui("获取 README 语言列表 · 重试")) }
+                    if (discoveryFailed && !failed) TextButton(onClick = { retry++ }) { Text(ui("获取 README 语言列表 · 重试")) }
                     if (failed) TextButton(onClick = { retry++ }) {
                         Text(if (body.isBlank()) ui("此语言暂时无法加载 · 重试") else ui("正在显示缓存 · 重新获取"))
                     }
-                    Text(if (parts.isEmpty()) ui("离线摘要") else ui("原文已排版 · 已省略网页徽章与图片"),
+                    Text(when {
+                        parts.isEmpty() -> ui("离线摘要")
+                        app.risk == "high" -> if (LocalEnglish.current) "Overview and attribution only" else "展示简介、声明及署名等内容，省略操作步骤"
+                        else -> ui("原文已排版 · 已省略网页徽章与图片")
+                    },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

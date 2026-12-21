@@ -22,6 +22,7 @@ class CatalogDecemberTest {
         for ((name, source) in sources) {
             val app = external.getValue(name)
             assertEquals(source, app.statsSource)
+            if (!source.startsWith("gitlab:")) assertEquals(source, app.readmeRepository)
             assertFalse(app.canDownload)
             assertEquals(listOf(app), refreshTargets(listOf(app), emptySet(), setOf(app.catalogId)))
         }
@@ -53,5 +54,11 @@ class CatalogDecemberTest {
         assertTrue(selector.matches("MD3Music-6.5.0-standard-arm64-v8a.apk"))
         assertFalse(selector.matches("MD3Music-6.5.0-tv-arm64-v8a.apk"))
         assertFalse(selector.matches("MD3Music-6.5.0-apple-music-arm64-v8a.apk"))
+    }
+
+    @Test fun originalOverviewIsNotSkippedForExternalEntries() {
+        val text = "# Example\n\nProject overview.\n\n## Usage\n\nInstructions\n\n## Credits and license\n\nAuthor"
+        assertEquals(listOf("Example", "Project overview.", "Credits and license", "Author"),
+            projectOverview(ReadmeDocument.parse(text, null)).map { it.text })
     }
 }

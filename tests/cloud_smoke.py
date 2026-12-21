@@ -188,8 +188,24 @@ try:
         else:
             time.sleep(1)
     assert_check("Search mode opened", bool(matches(dump("search_open"), "退出搜索", True)))
-    adb("shell", "input", "text", "goofish")
-    assert_check("Search by name", find("Goofish Lite", True, attempts=3) is not None)
+    # Swiping to find a filtered result can type gestures into the on-screen IME.
+    for attempt in range(6):
+        search_ui = dump(f"search_query_{attempt}")
+        fields = [n for n in search_ui.iter("node") if n.get("class") == "android.widget.EditText"]
+        if not fields:
+            time.sleep(1)
+            continue
+        field = fields[0]
+        if field.get("text") == "goofish" and matches(search_ui, "Goofish Lite", True):
+            break
+        if field.get("focused") != "true":
+            tap(field)
+        elif not field.get("text"):
+            adb("shell", "input", "text", "goofish")
+        time.sleep(1)
+    assert_check("Search by name", bool(matches(search_ui, "Goofish Lite", True)) and
+                 any(n.get("text") == "goofish" for n in fields))
+    hide_keyboard()
     click("已安装", True)
     assert_check("Filter excludes absent package", find("没有匹配的应用", attempts=3) is not None)
     click("退出搜索", True)

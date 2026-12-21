@@ -3,7 +3,7 @@ on:
   schedule:
     - cron: '17 */3 * * *'
   workflow_run:
-    workflows: ['Publish Signed Android v0.9.4']
+    workflows: ['Publish Signed Android v0.9.5']
     types: [completed]
   push:
     branches: [main]

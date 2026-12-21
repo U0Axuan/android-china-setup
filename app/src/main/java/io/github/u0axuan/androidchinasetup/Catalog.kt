@@ -35,6 +35,7 @@ data class CatalogApp(
         return source.takeIf { source != homepage && it.matches(Regex("""[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+""")) &&
             it.split("/").none { part -> part == "." || part == ".." } }.orEmpty()
     }
+    val readmeRepository: String get() = statsSource.takeUnless { it.startsWith("gitlab:") }.orEmpty()
     val catalogId: String get() = when {
         edition.isNotEmpty() -> "$repository:$edition"
         repository.isBlank() && statsSource.isNotBlank() -> "stats:$statsSource"
