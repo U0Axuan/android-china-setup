@@ -453,6 +453,9 @@ try:
     find("访问原项目（GitHub）")
     assert_check("Source link in settings",True)
     shot("10_settings_about")
+    assert_check("Keep Android Open link visible at About bottom",
+        find("Keep Android Open · 保持 Android 开放", True) is not None)
+    shot("10_settings_keep_android_open")
 
     click("返回应用列表")
     assert_check("Back returns to categories",bool(matches(dump("11_back"),"精选 Android 开源应用")))
