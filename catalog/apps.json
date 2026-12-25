@@ -568,6 +568,21 @@
     "delistedReason": "来源更正，改收录 TIMER-err/qplayer。两个项目包名不同，不能相互覆盖安装。"
   },
   {
+    "name": "三月七小助手",
+    "category": "游戏与影音",
+    "summary": "《崩坏：星穹铁道》开源自动化助手，支持日常任务及清体力。",
+    "readmeSnapshot": "离线简介（非作者 README 原文）：支持安卓网页版和后台虚拟屏等方案。完整说明以原作者 README 为准。",
+    "homepage": "https://github.com/moesnow/March7thAssistant",
+    "readmeUrl": "https://github.com/moesnow/March7thAssistant#readme",
+    "repository": "moesnow/March7thAssistant",
+    "packageName": "top.m7a",
+    "releaseVersion": "v2026.12.23",
+    "preferredApkRegex": "^March7thAssistant_full_android\\.apk$",
+    "downloadMode": "auto",
+    "risk": "caution",
+    "notice": "Android 10+，ARM64 / x86_64。后台虚拟屏模式可能需 Shizuku/Root，网页版无需。第三方自动化可能涉及游戏账号风险；独立恶意软件扫描结果待核验。"
+  },
+  {
     "name": "HelpRoot",
     "category": "高级与 Root",
     "summary": "HelpRoot 是面向 Android 的临时 Root 工具，项目资料由 GitHub 账号 80290457 维护。",
