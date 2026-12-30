@@ -583,6 +583,21 @@
     "notice": "Android 10+，ARM64 / x86_64。后台虚拟屏模式可能需 Shizuku/Root，网页版无需。第三方自动化可能涉及游戏账号风险；独立恶意软件扫描结果待核验。"
   },
   {
+    "name": "WinDroid",
+    "category": "系统与调试",
+    "summary": "在 ARM64 安卓设备上原生运行 Windows 10 Mobile，无需 Root 或虚拟机。",
+    "readmeSnapshot": "离线简介（非作者 README 原文）：可体验 Windows 10 Mobile 的开始屏幕、设置和应用。项目代码采用 GPL-3.0，系统镜像需另行获取。",
+    "homepage": "https://github.com/WindySha/WinDroid",
+    "readmeUrl": "https://github.com/WindySha/WinDroid#readme",
+    "repository": "WindySha/WinDroid",
+    "packageName": "run.w10m.app",
+    "releaseVersion": "v0.7.9",
+    "preferredApkRegex": "^WinDroid-[0-9]+(?:\\.[0-9]+)+\\.apk$",
+    "downloadMode": "auto",
+    "risk": "caution",
+    "notice": "实验性项目，仅支持 ARM64、Android 12 及以上。首次运行需下载或导入系统镜像，建议预留 4–5 GB 空间。独立恶意软件扫描结果待核验。"
+  },
+  {
     "name": "HelpRoot",
     "category": "高级与 Root",
     "summary": "HelpRoot 是面向 Android 的临时 Root 工具，项目资料由 GitHub 账号 80290457 维护。",
