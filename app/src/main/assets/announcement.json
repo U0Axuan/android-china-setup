@@ -1,7 +1,7 @@
 {
   "id": "v0.9.7",
   "active": true,
-  "zh": "v0.9.7 安装前复核缓存包，拦截同版或旧版 APK，修复 WinDroid 重复安装旧包的问题。移除关于页的反馈问题 / 推荐应用链接。",
+  "zh": "v0.9.7 安装前复核缓存包，拦截同版或旧版 APK，修复 WinDroid 重复安装旧包的问题。移除设置页重复的反馈入口。",
   "en": "v0.9.7 rechecks cached APKs, blocks same-version and older packages, fixes stale WinDroid installs and removes the duplicate feedback link in About.",
   "history": [
     {

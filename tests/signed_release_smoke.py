@@ -115,8 +115,10 @@ try:
         counts.add(sum(not app.get("delistedReason") for app in json.loads(deployed.read_text())))
     check("Catalog count shown", any(elements(root, f"{n} 个项目") for n in counts))
     check("Settings accessible from top right",any(n.get("content-desc") == "设置" for n in root.iter("node")))
-    check("No old bottom navigation",not elements(root,"测速") and
-          not elements(root,"关于"))
+    # Match navigation labels, not words inside the release announcement.
+    check("No old bottom navigation", not any(
+        node.get(attr, "").strip() in {"测速", "关于"}
+        for node in root.iter("node") for attr in ("text", "content-desc")))
     screenshot("01_release_home")
     # Software-rendered CI emulators occasionally lose taps to a transient
     # system overlay. Retry only while the catalog is still visible; never
