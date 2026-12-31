@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.6",
+  "id": "v0.9.7",
   "active": true,
-  "zh": "v0.9.6 普通项目默认展示 README 原文，可切换排版预览。修复长文截断，新增 F-Droid 原文读取。高风险项目仍展示节选。",
-  "en": "v0.9.6 adds README source and preview modes, fixes text truncation and supports F-Droid on GitLab. High-risk entries still show excerpts.",
+  "zh": "v0.9.7 安装前复核缓存包，拦截同版或旧版 APK，修复 WinDroid 重复安装旧包的问题。移除关于页的反馈问题 / 推荐应用链接。",
+  "en": "v0.9.7 rechecks cached APKs, blocks same-version and older packages, fixes stale WinDroid installs and removes the duplicate feedback link in About.",
   "history": [
+    {
+      "id": "v0.9.6",
+      "zh": "v0.9.6 普通项目默认展示 README 原文，可切换排版预览。修复长文截断，新增 F-Droid 原文读取。高风险项目仍展示节选。",
+      "en": "v0.9.6 adds README source and preview modes, fixes text truncation and supports F-Droid on GitLab. High-risk entries still show excerpts."
+    },
     {
       "id": "v0.9.5",
       "zh": "v0.9.5 修复 GhostLock 和 HelpRoot 跳过 README 的问题。高风险项目展示原文节选，保留下载与更新限制。",
