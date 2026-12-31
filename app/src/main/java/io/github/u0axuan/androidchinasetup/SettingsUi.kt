@@ -307,9 +307,6 @@ fun SettingsPage(
                 TextButton(onClick = { openUrl(SelfUpdater.RELEASE_URL) }) {
                     Text(ui("查看 Release 与更新日志"))
                 }
-                TextButton(onClick = {
-                    openUrl(SelfUpdater.PROJECT_URL + "/issues/new")
-                }) { Text(ui("反馈问题 / 推荐应用")) }
                 TextButton(onClick = { openUrl("https://keepandroidopen.org/") }) {
                     Text(if (english) "Keep Android Open" else "Keep Android Open · 保持 Android 开放")
                 }
