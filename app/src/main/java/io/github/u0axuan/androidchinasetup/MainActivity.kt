@@ -1,5 +1,6 @@
 package io.github.u0axuan.androidchinasetup
 
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
@@ -263,15 +264,41 @@ class MainActivity : ComponentActivity() {
         }
         val visibleUpdates = remember(updatableApps, visibleApps) { updatableApps.filter { it in visibleApps } }
         val updates = visibleUpdates.filterNot { it.catalogId in DownloadTask.pending }
+        val installScope = rememberCoroutineScope()
         fun installDownloaded(repo: String) {
-            val file = DownloadTask.pending[repo]?.file ?: return
+            val entry = DownloadTask.pending[repo] ?: return
+            val file = entry.file
             runCatching {
                 if (!packageManager.canRequestPackageInstalls()) {
                     downloader.openInstallSettings()
                     downloadText = "请允许安装未知应用，然后返回点击安装"
                     DownloadTask.messages[repo] = downloadText
                 } else {
-                    downloader.requestInstall(file)
+                    val latest = metadata[repo]?.version.orEmpty().ifBlank {
+                        apps.firstOrNull { it.catalogId == repo }?.releaseVersion.orEmpty()
+                    }
+                    installScope.launch {
+                        @Suppress("DEPRECATION")
+                        val invalid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val apk = packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+                            val local = try {
+                                packageManager.getPackageInfo(entry.packageId, 0).longVersionCode
+                            } catch (_: PackageManager.NameNotFoundException) { null }
+                            apk == null || apk.packageName != entry.packageId ||
+                                apk.longVersionCode != entry.code ||
+                                staleUpdate(entry.code, local, apk.versionName.orEmpty(),
+                                    if (entry.packageId == "run.w10m.app") latest else "")
+                        }
+                        if (DownloadTask.pending[repo] !== entry) return@launch
+                        if (invalid) {
+                            DownloadTask.discardStale(applicationContext, repo, entry)
+                            resumeGeneration++
+                        } else {
+                            runCatching { downloader.requestInstall(file) }.onFailure {
+                                DownloadTask.messages[repo] = "无法打开系统安装器：" + it.message
+                            }
+                        }
+                    }
                 }
             }.onFailure { downloadText = "无法打开系统安装器：" + it.message; DownloadTask.messages[repo] = downloadText }
         }

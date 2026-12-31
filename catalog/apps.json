@@ -591,8 +591,8 @@
     "readmeUrl": "https://github.com/WindySha/WinDroid#readme",
     "repository": "WindySha/WinDroid",
     "packageName": "run.w10m.app",
-    "releaseVersion": "v0.7.9",
-    "preferredApkRegex": "^WinDroid-[0-9]+(?:\\.[0-9]+)+\\.apk$",
+    "releaseVersion": "v0.8.0",
+    "preferredApkRegex": "^WinDroid-(?!0\\.[0-7]\\.)[0-9]+(?:\\.[0-9]+)+\\.apk$",
     "downloadMode": "auto",
     "risk": "caution",
     "notice": "实验性项目，仅支持 ARM64、Android 12 及以上。首次运行需下载或导入系统镜像，建议预留 4–5 GB 空间。独立恶意软件扫描结果待核验。"

@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AppVersionsTest {
+    @Test fun stalePackagesCannotMasqueradeAsUpdates() {
+        assertTrue(staleUpdate(20, 20L, "0.7.9", "v0.8.0"))
+        assertTrue(staleUpdate(20, 19L, "0.7.9", "v0.8.0"))
+        assertTrue(staleUpdate(26, 26L, "0.8.0", ""))
+        assertTrue(staleUpdate(20, 26L, "0.7.9", ""))
+        assertFalse(staleUpdate(26, 20L, "0.8.0", "v0.8.0"))
+        assertFalse(staleUpdate(26, null, "0.8.0", "v0.8.0"))
+    }
+
     @Test fun numericOrderingAndSafeActions() {
         assertEquals("下载", AppVersions(null, "v1.0").action)
         assertEquals("更新", AppVersions("1.9", "v1.10").action)

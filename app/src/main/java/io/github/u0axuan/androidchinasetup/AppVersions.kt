@@ -48,3 +48,7 @@ internal fun compactStars(count: Int): String {
     val value = String.format(java.util.Locale.ROOT, "%.1f", count.toDouble() / unit).removeSuffix(".0")
     return "⭐️" + value + if (unit == 1_000) "K" else "M"
 }
+
+internal fun staleUpdate(code: Long, installedCode: Long?, version: String, latest: String): Boolean =
+    (installedCode != null && code <= installedCode) ||
+        (version.isNotBlank() && AppVersions(version, latest).canInstall)

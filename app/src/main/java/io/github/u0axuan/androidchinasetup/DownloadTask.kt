@@ -69,6 +69,14 @@ internal object DownloadTask {
         }
     }
 
+    fun discardStale(context: Context, repo: String, entry: Pending) {
+        if (pending[repo] !== entry) return
+        records(context).edit().remove(repo).apply()
+        pending.remove(repo)
+        entry.file.delete()
+        messages[repo] = "缓存安装包已过期或无效，请重新下载"
+    }
+
     fun installed(context: Context, packageCodes: Map<String, Long>) {
         for ((repo, entry) in pending.toMap()) {
             if ((packageCodes[entry.packageId] ?: -1L) >= entry.code || !entry.file.exists()) {
@@ -177,8 +185,8 @@ internal object DownloadTask {
                     val installed = try {
                         context.packageManager.getPackageInfo(expected, 0)
                     } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
-                    require(installed == null || archive.longVersionCode >= installed.longVersionCode) {
-                        "安装包版本低于本机版本"
+                    require(installed == null || archive.longVersionCode > installed.longVersionCode) {
+                        "安装包版本未高于本机版本，请刷新发布信息后重试"
                     }
                 }
                 require(!request.repository.equals(SelfUpdater.REPOSITORY, ignoreCase = true) ||
