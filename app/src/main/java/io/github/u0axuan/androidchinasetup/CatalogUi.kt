@@ -566,20 +566,54 @@ private fun ReadmePart.annotatedText(): AnnotatedString {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReadmeImages(part: ReadmePart) {
     val context = LocalContext.current
     val handler = androidx.compose.ui.platform.LocalUriHandler.current
-    part.images.forEach { image ->
-        val request = remember(context, image.url) {
-            coil.request.ImageRequest.Builder(context).data(image.url)
-                .decoderFactory(coil.decode.SvgDecoder.Factory()).size(1080, 1440).build()
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        part.images.forEach { image ->
+            val request = remember(context, image.url) {
+                val builder = coil.request.ImageRequest.Builder(context).data(image.url)
+                    .decoderFactory(coil.decode.SvgDecoder.Factory())
+                if (image.isBadge) builder.size(960, 96) else builder.size(1080, 1440)
+                builder.build()
+            }
+            val open = Modifier.clickable {
+                runCatching { handler.openUri(image.href ?: image.url) }
+            }
+            if (image.isBadge) {
+                // Keep live values (release, build, etc.) that alt text alone cannot convey.
+                var ratio by remember(image.url) { mutableStateOf(5f) }
+                var failed by remember(image.url) { mutableStateOf(false) }
+                if (failed) {
+                    Text(image.alt.ifBlank { "↗ " + image.url.substringBefore('?').substringAfterLast('/') },
+                        modifier = open, style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                } else {
+                    coil.compose.AsyncImage(
+                        model = request, contentDescription = image.alt,
+                        modifier = Modifier.widthIn(max = 240.dp).height(22.dp)
+                            .width((22f * ratio).dp).then(open),
+                        onSuccess = { state ->
+                            val icon = state.result.drawable
+                            if (icon.intrinsicHeight > 0 && icon.intrinsicWidth > 0) {
+                                ratio = icon.intrinsicWidth.toFloat() / icon.intrinsicHeight
+                            }
+                        },
+                        onError = { failed = true })
+                }
+            } else {
+                coil.compose.SubcomposeAsyncImage(
+                    model = request, contentDescription = image.alt,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp, max = 420.dp).then(open),
+                    error = { Text(image.alt.ifBlank { "↗ " + image.url.substringAfterLast('/') }) })
+            }
         }
-        coil.compose.SubcomposeAsyncImage(
-            model = request, contentDescription = image.alt,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp, max = 420.dp)
-                .clickable { runCatching { handler.openUri(image.href ?: image.url) } },
-            error = { Text(image.alt.ifBlank { "↗ " + image.url.substringAfterLast('/') }) })
     }
 }
 

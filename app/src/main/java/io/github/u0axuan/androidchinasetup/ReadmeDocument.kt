@@ -22,7 +22,11 @@ data class ReadmePart(
     enum class Type { HEADING, PARAGRAPH, BULLET, QUOTE, CODE, RULE, TABLE }
 }
 
-data class ReadmeImage(val url: String, val alt: String, val href: String?)
+data class ReadmeImage(val url: String, val alt: String, val href: String?) {
+    val isBadge = url.startsWith("https://img.shields.io/") ||
+        (url.startsWith("https://raw.githubusercontent.com/") &&
+            url.substringBefore('?').contains("/badges/", ignoreCase = true))
+}
 
 data class MarkdownSpan(val start: Int, val end: Int, val kind: Kind, val url: String? = null) {
     enum class Kind { BOLD, ITALIC, CODE, LINK, STRIKE }

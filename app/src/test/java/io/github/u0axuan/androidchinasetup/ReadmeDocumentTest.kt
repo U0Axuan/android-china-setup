@@ -135,4 +135,20 @@ class ReadmeDocumentTest {
         assertTrue(doc.single().images.isEmpty())
         assertEquals("local invalid", doc.single().text)
     }
+
+    @Test fun ximeBadgesStayCompactAndKeepLinksWithoutShrinkingScreenshots() {
+        val parts = ReadmeDocument.parse("""
+            <p align="center">
+              <a href="releases"><img alt="Release" src="https://img.shields.io/github/v/release/example/app"></a>
+              <img alt="Build" src="https://img.shields.io/badge/build-passing-green">
+            </p>
+
+            ![License](https://img.shields.io/badge/license-MIT-blue)
+            ![Screen](assets/start.jpg)
+        """.trimIndent(), "https://github.com/example/app/blob/main/README.md")
+        val images = parts.flatMap { it.images }
+        assertEquals(listOf(true, true, true, false), images.map { it.isBadge })
+        assertEquals("https://github.com/example/app/blob/main/releases", images.first().href)
+        assertEquals("Build", images[1].alt)
+    }
 }
