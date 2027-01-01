@@ -1,32 +1,14 @@
 package io.github.u0axuan.androidchinasetup
 
+import org.commonmark.ext.gfm.tables.TablesExtension
 import java.net.URI
 import org.commonmark.Extension
-import org.commonmark.ext.gfm.tables.TableBlock
-import org.commonmark.ext.gfm.tables.TableRow
-import org.commonmark.ext.gfm.tables.TablesExtension
-import org.commonmark.node.Emphasis
-import org.commonmark.node.Link
-import org.commonmark.node.StrongEmphasis
-import org.commonmark.node.BlockQuote
-import org.commonmark.node.BulletList
-import org.commonmark.node.Code
-import org.commonmark.node.FencedCodeBlock
-import org.commonmark.node.HardLineBreak
-import org.commonmark.node.Heading
-import org.commonmark.node.HtmlBlock
-import org.commonmark.node.HtmlInline
-import org.commonmark.node.Image
-import org.commonmark.node.IndentedCodeBlock
-import org.commonmark.node.ListItem
-import org.commonmark.node.Node
-import org.commonmark.node.OrderedList
-import org.commonmark.node.Paragraph
-import org.commonmark.node.SoftLineBreak
-import org.commonmark.node.Text
-import org.commonmark.node.ThematicBreak
 import org.commonmark.parser.Parser
 import org.jsoup.Jsoup
+import org.commonmark.renderer.html.HtmlRenderer
+import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
 
 /** A safe, readable representation of untrusted upstream Markdown, without a WebView. */
 data class ReadmePart(
@@ -34,23 +16,27 @@ data class ReadmePart(
     val text: String = "",
     val depth: Int = 0,
     val spans: List<MarkdownSpan> = emptyList(),
+    val images: List<ReadmeImage> = emptyList(),
     val rows: List<List<ReadmePart>> = emptyList()
 ) {
     enum class Type { HEADING, PARAGRAPH, BULLET, QUOTE, CODE, RULE, TABLE }
 }
 
+data class ReadmeImage(val url: String, val alt: String, val href: String?)
+
 data class MarkdownSpan(val start: Int, val end: Int, val kind: Kind, val url: String? = null) {
-    enum class Kind { BOLD, ITALIC, CODE, LINK }
+    enum class Kind { BOLD, ITALIC, CODE, LINK, STRIKE }
 }
 
 object ReadmeDocument {
-    private val extensions: List<Extension> = listOf(TablesExtension.create())
+    private val extensions: List<Extension> = listOf(TablesExtension.create(), StrikethroughExtension.create())
+    private val renderer = HtmlRenderer.builder().extensions(extensions).build()
     private val parser = Parser.builder().extensions(extensions).build()
 
     internal fun resolveLink(destination: String, documentUrl: String?): String? {
         if (destination.startsWith("//")) return null
         val target = runCatching {
-            val uri = URI(destination)
+            val uri = URI(destination.replace(" ", "%20"))
             if (uri.isAbsolute) uri else documentUrl?.let { URI(it).resolve(uri) }
         }.getOrNull() ?: return null
         return target.toASCIIString().takeIf {
@@ -61,183 +47,132 @@ object ReadmeDocument {
 
     fun plainText(raw: String): String = parse(raw).joinToString(" ") { it.text }
 
-    private val forbiddenHtml =
-        "script,style,iframe,object,embed,svg,img,picture,source,video,form,button,nav,canvas"
-
-    private fun htmlText(raw: String): String {
-        val doc = Jsoup.parseBodyFragment(raw)
-        doc.select(forbiddenHtml).remove()
-        return doc.body().text().replace(Regex("[ \t]{2,}"), " ").trim()
-    }
-
-    /** Preserve the meaning of authored HTML blocks without rendering active HTML. */
-    private fun htmlParts(raw: String, add: (ReadmePart.Type, String, Int) -> Unit) {
-        val doc = Jsoup.parseBodyFragment(raw)
-        doc.select(forbiddenHtml).remove()
-        fun walk(element: org.jsoup.nodes.Element, depth: Int = 0) {
-            when (element.normalName()) {
-                "h1", "h2", "h3", "h4", "h5", "h6" ->
-                    add(ReadmePart.Type.HEADING, element.text(),
-                        element.normalName().last().digitToIntOrNull() ?: 3)
-                "p", "summary" -> add(ReadmePart.Type.PARAGRAPH, element.text(), depth)
-                "pre" -> add(ReadmePart.Type.CODE, element.wholeText(), depth)
-                "blockquote" -> add(ReadmePart.Type.QUOTE, element.text(), depth)
-                "hr" -> add(ReadmePart.Type.RULE, "", depth)
-                "table" -> element.select("tr").take(40).forEach { row ->
-                    val cols = row.select("th,td").take(8).map { it.text().trim() }
-                        .filter { it.isNotBlank() }
-                    if (cols.isNotEmpty()) add(ReadmePart.Type.BULLET, cols.joinToString("  |  "), depth)
-                }
-                "ul", "ol" -> element.children().filter { it.normalName() == "li" }
-                    .take(60).forEachIndexed { index, item ->
-                        val marker = if (element.normalName() == "ol") (index + 1).toString() + ". "
-                            else "• "
-                        add(ReadmePart.Type.BULLET, marker + item.text(), depth + 1)
-                    }
-                "br" -> Unit
-                else -> {
-                    val children = element.children()
-                    if (children.isEmpty()) {
-                        add(ReadmePart.Type.PARAGRAPH, element.text(), depth)
-                    } else if (element.normalName() in setOf(
-                            "body", "div", "section", "article", "details")) {
-                        val own = element.ownText().trim()
-                        if (own.isNotBlank()) add(ReadmePart.Type.PARAGRAPH, own, depth)
-                        children.forEach { walk(it, depth) }
-                    } else add(ReadmePart.Type.PARAGRAPH, element.text(), depth)
-                }
-            }
+    // Parse inert HTML locally. No WebView, scripts or arbitrary remote image hosts.
+    private fun imageUrl(src: String, base: String?): String? {
+        if (src.isBlank()) return null
+        val url = resolveLink(src, base) ?: return null
+        val uri = URI(url)
+        if (uri.port !in listOf(-1, 443)) return null
+        return when (uri.host) {
+            "github.com" -> url.replaceFirst(Regex("^https://github.com/([^/]+/[^/]+)/blob/"),
+                "https://raw.githubusercontent.com/$1/").takeIf { it.startsWith("https://raw.githubusercontent.com/") }
+            "gitlab.com" -> url.replace("/-/blob/", "/-/raw/").takeIf { "/-/raw/" in it }
+            "raw.githubusercontent.com", "user-images.githubusercontent.com", "img.shields.io" -> url
+            else -> null
         }
-        walk(doc.body())
     }
 
-    private fun inline(parent: Node, prefix: String, documentUrl: String?): ReadmePart {
-        val output = StringBuilder(prefix)
+    private fun inline(element: Element, prefix: String, base: String?): ReadmePart {
+        val out = StringBuilder(prefix)
         val spans = mutableListOf<MarkdownSpan>()
-        fun walk(node: Node) {
-            val start = output.length
-            var url: String? = null
-            val kind = when (node) {
-                is StrongEmphasis -> MarkdownSpan.Kind.BOLD
-                is Emphasis -> MarkdownSpan.Kind.ITALIC
-                is Code -> MarkdownSpan.Kind.CODE
-                is Link -> {
-                    url = resolveLink(node.destination, documentUrl)
-                    MarkdownSpan.Kind.LINK.takeIf { url != null }
+        val images = mutableListOf<ReadmeImage>()
+        fun walk(node: org.jsoup.nodes.Node, link: String? = null) {
+            if (node is TextNode) {
+                val str = if (node.parent()?.nodeName() == "code") node.wholeText else node.text()
+                out.append(if (out.isEmpty() || out.last().isWhitespace()) str.trimStart() else str)
+                return
+            }
+            if (node !is Element) return
+            val start = out.length
+            val tag = node.normalName()
+            val href = if (tag == "a") resolveLink(node.attr("href"), base) else link
+            when (tag) {
+                "br" -> out.append('\n')
+                "img" -> {
+                    val alt = node.attr("alt")
+                    val url = imageUrl(node.attr("src"), base)
+                    if (url != null) images.add(ReadmeImage(url, alt, href)) else out.append(alt)
                 }
+                else -> node.childNodes().forEach { walk(it, href) }
+            }
+            val kind = when (tag) {
+                "strong", "b" -> MarkdownSpan.Kind.BOLD
+                "em", "i" -> MarkdownSpan.Kind.ITALIC
+                "s", "del", "strike" -> MarkdownSpan.Kind.STRIKE
+                "code", "kbd" -> MarkdownSpan.Kind.CODE
+                "a" -> MarkdownSpan.Kind.LINK.takeIf { href != null }
                 else -> null
             }
-            when (node) {
-                is Text -> output.append(node.literal)
-                is Code -> output.append(node.literal)
-                is HtmlInline -> output.append(htmlText(node.literal))
-                is Image -> Unit
-                is HardLineBreak -> output.append('\n')
-                is SoftLineBreak -> output.append(' ')
-                else -> {
-                    var child = node.firstChild
-                    while (child != null) {
-                        walk(child)
-                        child = child.next
-                    }
-                }
-            }
-            if (kind != null && output.length > start) spans.add(MarkdownSpan(start, output.length, kind, url))
+            if (kind != null && out.length > start) spans.add(MarkdownSpan(start, out.length, kind, href))
         }
-        var child = parent.firstChild
-        while (child != null) {
-            walk(child)
-            child = child.next
-        }
-        val text = output.toString().take(8000)
-        return ReadmePart(ReadmePart.Type.PARAGRAPH, text,
-            spans = spans.filter { it.start < text.length }.map { it.copy(end = minOf(it.end, text.length)) })
+        walk(element)
+        return ReadmePart(ReadmePart.Type.PARAGRAPH, out.toString(), spans = spans, images = images)
     }
 
     fun parse(raw: String, documentUrl: String? = null): List<ReadmePart> {
         if (raw.isBlank()) return emptyList()
         val result = ArrayList<ReadmePart>()
-        fun add(type: ReadmePart.Type, text: String = "", depth: Int = 0) {
-            if (result.size >= 180 || (text.isBlank() && type != ReadmePart.Type.RULE)) return
-            result.add(ReadmePart(type, text.take(8000), depth))
+        fun emit(part: ReadmePart) {
+            if (part.text.isBlank() && part.images.isEmpty() && part.type != ReadmePart.Type.RULE) return
+            if (part.text.length <= 8000) { result.add(part); return }
+            var offset = 0
+            for (chunk in ReadmeSource.blocks(part.text)) {
+                val end = offset + chunk.length
+                val spans = part.spans.filter { it.start < end && it.end > offset }.map {
+                    it.copy(start = maxOf(0, it.start - offset), end = minOf(end, it.end) - offset)
+                }
+                result.add(part.copy(text = chunk, spans = spans,
+                    images = if (offset == 0) part.images else emptyList()))
+                offset = end
+            }
         }
-        fun addInline(type: ReadmePart.Type, node: Node, prefix: String = "", depth: Int = 0) {
-            val part = inline(node, prefix, documentUrl)
-            if (result.size < 180 && part.text.isNotBlank()) result.add(part.copy(type = type, depth = depth))
-        }
-        fun visit(node: Node, listPrefix: String = "", depth: Int = 0) {
-            if (result.size >= 180) return
-            when (node) {
-                is Heading -> addInline(ReadmePart.Type.HEADING, node, depth = node.level)
-                is Paragraph -> addInline(if (listPrefix.isNotBlank()) ReadmePart.Type.BULLET
-                    else ReadmePart.Type.PARAGRAPH, node, listPrefix, depth)
-                is TableBlock -> {
-                    val rows = mutableListOf<List<ReadmePart>>()
-                    var section = node.firstChild
-                    while (section != null && rows.size < 40) {
-                        var row = section.firstChild
-                        while (row is TableRow && rows.size < 40) {
-                            val cells = mutableListOf<ReadmePart>()
-                            var cell = row.firstChild
-                            while (cell != null && cells.size < 8) {
-                                cells.add(inline(cell, "", documentUrl))
-                                cell = cell.next
+        fun visit(el: Element, depth: Int = 0, quoted: Boolean = false) {
+            val tag = el.normalName()
+            when (tag) {
+                "h1","h2","h3","h4","h5","h6" -> emit(inline(el, "", documentUrl)
+                    .copy(type = ReadmePart.Type.HEADING, depth = tag.last().digitToInt()))
+                "hr" -> emit(ReadmePart(ReadmePart.Type.RULE))
+                "pre" -> emit(ReadmePart(ReadmePart.Type.CODE, el.wholeText().removeSuffix("\n")))
+                "ul","ol" -> {
+                    val start = el.attr("start").toIntOrNull() ?: 1
+                    el.children().filter { it.normalName() == "li" }.forEachIndexed { index, li ->
+                        var prefix = if (tag == "ol") (start + index).toString() + ". " else "• "
+                        val group = Element("span")
+                        fun flush() {
+                            if (group.childNodeSize() == 0) return
+                            val item = inline(group, "", documentUrl)
+                            if (item.text.isNotBlank() || item.images.isNotEmpty()) {
+                                emit(inline(group, prefix, documentUrl).copy(type = ReadmePart.Type.BULLET, depth = depth + 1))
+                                prefix = ""
                             }
-                            if (cells.isNotEmpty()) rows.add(cells)
-                            row = row.next
+                            group.empty()
                         }
-                        section = section.next
-                    }
-                    result.add(ReadmePart(ReadmePart.Type.TABLE, rows = rows))
-                }
-                is HtmlBlock -> htmlParts(node.literal, ::add)
-                is FencedCodeBlock -> add(ReadmePart.Type.CODE, node.literal.trimEnd())
-                is IndentedCodeBlock -> add(ReadmePart.Type.CODE, node.literal.trimEnd())
-                is BlockQuote -> {
-                    var child = node.firstChild
-                    while (child != null) {
-                        if (child is Paragraph) addInline(ReadmePart.Type.QUOTE, child)
-                        else visit(child, "", depth)
-                        child = child.next
-                    }
-                }
-                is BulletList, is OrderedList -> {
-                    val numbered = node is OrderedList
-                    var index = 1
-                    var item = node.firstChild
-                    while (item != null) {
-                        if (item is ListItem) {
-                            val prefix = if (numbered) index.toString() + ". " else "• "
-                            var child = item.firstChild
-                            while (child != null) {
-                                if (child is Paragraph) visit(child, prefix, depth + 1)
-                                else visit(child, "", depth + 1)
-                                child = child.next
+                        for (child in li.childNodes().toList()) {
+                            if (child is Element && child.normalName() in setOf("ul","ol","pre","blockquote","table")) {
+                                flush()
+                                visit(child, depth + 1, quoted)
+                            } else {
+                                if (child.nodeName() == "p") flush()
+                                group.appendChild(child)
                             }
                         }
-                        index++
-                        item = item.next
+                        flush()
                     }
                 }
-                is ThematicBreak -> add(ReadmePart.Type.RULE)
-                else -> {
-                    var child = node.firstChild
-                    while (child != null) {
-                        visit(child, listPrefix, depth)
-                        child = child.next
+                "table" -> {
+                    val rows = el.select("tr").map { row ->
+                        row.children().filter { it.normalName() in setOf("td","th") }.map { inline(it, "", documentUrl) }
+                    }.filter { it.isNotEmpty() }
+                    if (rows.isNotEmpty()) result.add(ReadmePart(ReadmePart.Type.TABLE,
+                        rows.joinToString("\n") { cells -> cells.joinToString("  |  ") { it.text } }, rows = rows))
+                }
+                "body","section","article","div","details","blockquote","center" -> {
+                    for (child in el.childNodes()) {
+                        if (child is Element) visit(child, depth, quoted || tag == "blockquote")
+                        else if (child is TextNode && !child.isBlank) emit(ReadmePart(
+                            if (quoted || tag == "blockquote") ReadmePart.Type.QUOTE else ReadmePart.Type.PARAGRAPH, child.text()))
                     }
                 }
+                else -> emit(inline(el, "", documentUrl).copy(type =
+                    if (quoted) ReadmePart.Type.QUOTE else ReadmePart.Type.PARAGRAPH))
             }
         }
         return runCatching {
-            var child = parser.parse(raw.take(48000)).firstChild
-            while (child != null) {
-                visit(child)
-                child = child.next
-            }
+            val doc = Jsoup.parseBodyFragment(renderer.render(parser.parse(raw)))
+            doc.select("script,style,iframe,object,embed,svg,source,video,form,button,nav,canvas").remove()
+            visit(doc.body())
             result.toList()
-        }.getOrElse { listOf(ReadmePart(ReadmePart.Type.PARAGRAPH,
-            htmlText(raw.take(2000)))) }
+        }.getOrElse { ReadmeSource.blocks(raw).map { ReadmePart(ReadmePart.Type.CODE, it) } }
     }
 }
 
@@ -254,8 +189,8 @@ internal fun projectOverview(parts: List<ReadmePart>): List<ReadmePart> {
         }
         if (!visible || part.type !in setOf(ReadmePart.Type.HEADING, ReadmePart.Type.PARAGRAPH,
                 ReadmePart.Type.QUOTE, ReadmePart.Type.BULLET)) return@mapNotNull null
-        if (part.spans.any { it.kind == MarkdownSpan.Kind.CODE } || instructions.containsMatchIn(part.text))
+        if (part.text.isBlank() || part.spans.any { it.kind == MarkdownSpan.Kind.CODE } || instructions.containsMatchIn(part.text))
             return@mapNotNull null
-        part.copy(spans = part.spans.filterNot { it.kind == MarkdownSpan.Kind.LINK })
+        part.copy(images = emptyList(), spans = part.spans.filterNot { it.kind == MarkdownSpan.Kind.LINK })
     }
 }

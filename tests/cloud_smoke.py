@@ -566,9 +566,7 @@ try:
 
     try:
         launch_fixture_detail()
-        assert_check("Chinese README is the initial document", find("# 中文阅读测试", True) is not None)
-        click("排版预览", True)
-        assert_check("Rendered heading", find("中文阅读测试", True) is not None)
+        assert_check("Chinese README is the initial document", find("中文阅读测试", True) is not None)
         click("README 原文", True)
         assert_check("Original heading remains intact", find("# 中文阅读测试", True) is not None)
         if matches(dump(), "README 语言"):
@@ -577,7 +575,7 @@ try:
         assert_check("Language selection changes the document", find("# English fixture", True) is not None)
         adb("shell", "am", "force-stop", PACKAGE)
         launch_fixture_detail()
-        assert_check("Offline restart retains selected document", find("# English fixture", True) is not None)
+        assert_check("Offline restart retains selected document", find("English fixture", True) is not None)
     finally:
         adb("shell", "svc", "wifi", "enable")
         adb("shell", "svc", "data", "enable")

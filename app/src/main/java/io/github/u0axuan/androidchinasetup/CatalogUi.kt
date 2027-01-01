@@ -356,16 +356,26 @@ fun CatalogDetail(
     val fullUrl = if (repo.isBlank() || path == null || current == null) app.readmeUrl else
         "https://github.com/$repo/blob/${Uri.encode(current.ref, "/")}/${Uri.encode(path, "/")}"
     val documentUrl = fullUrl.takeIf { path != null && current != null }
-    var preview by rememberSaveable(documentSource) { mutableStateOf(false) }
-    val canViewSource = app.risk != "high" && body.isNotBlank()
-    val showSource = canViewSource && !preview
-    val sourceBlocks = remember(body, showSource) {
-        if (showSource) ReadmeSource.blocks(body) else emptyList()
+    var preview by rememberSaveable(documentSource) { mutableStateOf(true) }
+    val sourceOnly = markdown.length > 512 * 1024 && app.risk != "high"
+    val canViewSource = app.risk != "high" && body.isNotBlank() && !sourceOnly
+    val showSource = sourceOnly || (canViewSource && !preview)
+    val sourceBlocks = remember(markdown, showSource) {
+        if (showSource) ReadmeSource.blocks(markdown) else emptyList()
     }
-    val parts = remember(markdown, documentUrl, app.risk, showSource) {
-        if (showSource) return@remember emptyList<ReadmePart>()
-        val parsed = ReadmeDocument.parse(markdown, documentUrl)
-        if (app.risk == "high") projectOverview(parsed) else parsed
+    var parts by remember(markdown, documentUrl, app.risk, showSource) {
+        mutableStateOf(emptyList<ReadmePart>())
+    }
+    var parsing by remember(markdown, documentUrl, app.risk, showSource) {
+        mutableStateOf(!showSource && markdown.isNotBlank())
+    }
+    LaunchedEffect(markdown, documentUrl, app.risk, showSource) {
+        if (!parsing) return@LaunchedEffect
+        parts = withContext(Dispatchers.Default) {
+            if (app.risk == "high") projectOverview(ReadmeDocument.parse(markdown.take(512 * 1024), documentUrl))
+            else ReadmeDocument.parse(markdown, documentUrl)
+        }
+        parsing = false
     }
     val summaryParts = remember(app.summary, documentUrl) { ReadmeDocument.parse(app.summary, documentUrl) }
     val snapshotParts = remember(app.readmeSnapshot, documentUrl) { ReadmeDocument.parse(app.readmeSnapshot, documentUrl) }
@@ -459,16 +469,18 @@ fun CatalogDetail(
                             } else if (LocalEnglish.current) "README source" else "README 原文")
                         }
                     }
-                    if (loading && body.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (parsing || (loading && body.isBlank())) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (discoveryFailed && !failed) TextButton(onClick = { retry++ }) { Text(ui("获取 README 语言列表 · 重试")) }
                     if (failed) TextButton(onClick = { retry++ }) {
                         Text(if (body.isBlank()) ui("此语言暂时无法加载 · 重试") else ui("正在显示缓存 · 重新获取"))
                     }
                     Text(when {
+                        sourceOnly -> if (LocalEnglish.current) "Large document · source" else "长文档 · 原文模式"
+                        parsing -> if (LocalEnglish.current) "Rendering…" else "正在排版…"
                         showSource -> path.orEmpty()
                         parts.isEmpty() -> ui("离线摘要")
                         app.risk == "high" -> if (LocalEnglish.current) "Overview and attribution only" else "展示简介、声明及署名等内容，省略操作步骤"
-                        else -> if (LocalEnglish.current) "Preview may omit content" else "排版预览可能省略内容"
+                        else -> path ?: "Markdown"
                     },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -481,7 +493,7 @@ fun CatalogDetail(
                             style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-            } else if (parts.isEmpty()) {
+            } else if (!parsing && parts.isEmpty()) {
                 item(key = "offline-readme") {
                     Surface(shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -539,6 +551,7 @@ private fun ReadmePart.annotatedText(): AnnotatedString {
         AnnotatedString.Builder(text).apply {
             spans.forEach { span ->
                 when (span.kind) {
+                    MarkdownSpan.Kind.STRIKE -> addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), span.start, span.end)
                     MarkdownSpan.Kind.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), span.start, span.end)
                     MarkdownSpan.Kind.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), span.start, span.end)
                     MarkdownSpan.Kind.CODE -> addStyle(SpanStyle(fontFamily = FontFamily.Monospace,
@@ -554,7 +567,31 @@ private fun ReadmePart.annotatedText(): AnnotatedString {
 }
 
 @Composable
+private fun ReadmeImages(part: ReadmePart) {
+    val context = LocalContext.current
+    val handler = androidx.compose.ui.platform.LocalUriHandler.current
+    part.images.forEach { image ->
+        val request = remember(context, image.url) {
+            coil.request.ImageRequest.Builder(context).data(image.url)
+                .decoderFactory(coil.decode.SvgDecoder.Factory()).size(1080, 1440).build()
+        }
+        coil.compose.SubcomposeAsyncImage(
+            model = request, contentDescription = image.alt,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp, max = 420.dp)
+                .clickable { runCatching { handler.openUri(image.href ?: image.url) } },
+            error = { Text(image.alt.ifBlank { "↗ " + image.url.substringAfterLast('/') }) })
+    }
+}
+
+@Composable
 private fun ReadmePartItem(part: ReadmePart) {
+    if (part.images.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth()) {
+            ReadmeImages(part)
+            if (part.text.isNotBlank()) ReadmePartItem(part.copy(images = emptyList()))
+        }
+        return
+    }
     when (part.type) {
         ReadmePart.Type.HEADING -> {
             val typography = MaterialTheme.typography
@@ -596,14 +633,16 @@ private fun ReadmePartItem(part: ReadmePart) {
                     Row(Modifier.background(if (index == 0) MaterialTheme.colorScheme.surfaceContainerHigh
                         else MaterialTheme.colorScheme.surfaceContainerLow)) {
                         cells.forEach { cell ->
-                            SelectionContainer {
-                                Text(cell.annotatedText(), Modifier.width(156.dp).padding(10.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal)
+                            Column(Modifier.width(156.dp).padding(10.dp)) {
+                                if (cell.images.isNotEmpty()) ReadmeImages(cell)
+                                if (cell.text.isNotBlank()) SelectionContainer {
+                                    Text(cell.annotatedText(), style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal)
+                                }
                             }
                         }
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(Modifier.width((156 * cells.size).dp))
                 }
             }
         }

@@ -104,4 +104,35 @@ class ReadmeDocumentTest {
         assertEquals(listOf("APK", "Ready"), table.rows[1].map { it.text })
         assertEquals("A clean summary", ReadmeDocument.plainText("A **clean** summary"))
     }
+
+    @Test fun mixedHtmlAndMarkdownRetainLinksAndScreenshots() {
+        val parts = ReadmeDocument.parse("""
+            <p><a href="guide.md">Guide</a><br><b>Title</b></p>
+
+            | ~~Old~~ | New |
+            | --- | --- |
+            | <img src="assets/start.jpg" alt="Start"> | ![Demo](demo.png) |
+        """.trimIndent(), "https://github.com/example/app/blob/main/README.md")
+        assertEquals("Guide\nTitle", parts.first().text)
+        assertEquals("https://github.com/example/app/blob/main/guide.md", parts.first().spans.first().url)
+        val rows = parts.last().rows
+        assertEquals(MarkdownSpan.Kind.STRIKE, rows[0][0].spans.single().kind)
+        assertEquals("https://raw.githubusercontent.com/example/app/main/assets/start.jpg",
+            rows[1][0].images.single().url)
+        assertEquals("Demo", rows[1][1].images.single().alt)
+    }
+
+    @Test fun longPreviewRetainsLastRowsParagraphsAndStyles() {
+        val source = "a\n\n".repeat(220) + "**" + "x".repeat(50000) + "**\n\n" +
+            "|Title|\n|---|\n" + "|cell|\n".repeat(50) + "|End|"
+        val parts = ReadmeDocument.parse(source)
+        assertEquals(50000, parts.flatMap { it.spans }.sumOf { it.end - it.start })
+        assertEquals("End", parts.last().rows.last().single().text)
+    }
+
+    @Test fun unsafeImagesRemainTextOnly() {
+        val doc = ReadmeDocument.parse("![local](http://localhost/a) ![invalid](file:///a)")
+        assertTrue(doc.single().images.isEmpty())
+        assertEquals("local invalid", doc.single().text)
+    }
 }
