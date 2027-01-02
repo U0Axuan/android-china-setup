@@ -598,6 +598,21 @@
     "notice": "实验性项目，仅支持 ARM64、Android 12 及以上。首次运行需下载或导入系统镜像，建议预留 4–5 GB 空间。独立恶意软件扫描结果待核验。"
   },
   {
+    "name": "什锦铺",
+    "category": "游戏与影音",
+    "summary": "集小说阅读、听书、短剧、漫剧和漫画于一体的开源客户端。",
+    "readmeSnapshot": "离线简介（非作者 README 原文）：什锦铺（novel-sound）提供阅读、听书和追剧功能。项目代码采用 GPL-3.0，内容来源及使用说明请查看上游 README。",
+    "homepage": "https://github.com/ch6vip/novel-sound",
+    "readmeUrl": "https://github.com/ch6vip/novel-sound#readme",
+    "repository": "ch6vip/novel-sound",
+    "logoPath": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "packageName": "com.fqapp.fqapp",
+    "releaseVersion": "v1.0.209",
+    "preferredApkRegex": "^app-(?:arm64-v8a|armeabi-v7a)-release\\.apk$",
+    "downloadMode": "auto",
+    "notice": "支持 ARM64 和 ARMv7 设备。第三方内容源可用性可能变化，独立恶意软件扫描结果待核验。"
+  },
+  {
     "name": "HelpRoot",
     "category": "高级与 Root",
     "summary": "HelpRoot 是面向 Android 的临时 Root 工具，项目资料由 GitHub 账号 80290457 维护。",

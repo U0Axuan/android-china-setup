@@ -152,3 +152,7 @@ Xime 中文 README 六枚标识均来自 img.shields.io。改为 22 dp 高度并
 ## 2027-01-02 v0.9.9 发布准备
 
 版本码 34。徽章修复 dcd71ee 已通过 API 30 和 35 模拟器测试。正式签名、v0.9.8 覆盖升级及发布结果见 Publish Signed Android v0.9.9。
+
+## 2027-01-02 什锦铺
+
+上游 ch6vip/novel-sound v1.0.209。两个架构的 APK 摘要及清单包名 com.fqapp.fqapp 已核对，官方启动图标为 192 × 192 PNG。49 项目录、身份变更检查和自测通过。
