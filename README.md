@@ -23,9 +23,36 @@
 
 ## 收录项目
 
-目录数量以[在线清单](catalog/apps.json)为准；V0.7 新增 MarcoMovie、TagMacro、XGesture、遥测组件清理、云析、MeiloX、FuoEvolve，移除 Spotube。
+### 上游项目与致谢
 
-**[查看全部应用及其原项目地址](catalog/apps.json)**。感谢每个开源项目的开发者和社区贡献者；本项目只提供目录与原站安装包入口，不重新打包第三方应用。
+感谢每一位应用作者、维护者和社区贡献者。你们持续发布新版本、修复问题、撰写文档和维护翻译，让 ACS 用户能在同一个目录中发现应用、了解功能并追踪更新。
+
+点击应用名称即可访问原项目或官方页面。如果某个应用帮到了你，欢迎到原仓库点亮 Star、反馈问题或贡献翻译。
+
+| 分类 | 项目 |
+| --- | --- |
+| 日常与效率 | [曦码输入法](https://github.com/ximeiorg/Xime) · [Via 浏览器](https://play.google.com/store/apps/details?id=mark.via.gp) · [知乎--](https://github.com/huamurui/zhihu-minus-minus) · [知乎++ Lite](https://github.com/zly2006/zhihu-plus-plus) · [X手势（XGesture）](https://github.com/qpst4/XGesture) · [TagMacro](https://github.com/Unpiloted0852/TagMacro) · [DSH Go](https://github.com/ccch1mneyyy/dsh-Go) · [MyGoolApk](https://github.com/XiaoMengXinX/MyGoolApk) · [Olib](https://github.com/shiyi-0x7f/olib-mobile) · [Goofish Lite](https://github.com/U0Axuan/goofish-lite) |
+| 游戏与影音 | [BiliPai](https://github.com/jay3-yy/BiliPai) · [osu! (lazer)](https://github.com/ppy/osu) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [MarcoMovie](https://github.com/Pilipala9919/MarcoMovie) · [MeiloX](https://github.com/MeiloX/MeiloX) · [Kazumi](https://github.com/Predidit/Kazumi) · [MaaMeow](https://github.com/Aliothmoon/MAA-Meow) · [iiSU](https://github.com/iisu-network/iiSU) · [MD3Music](https://github.com/zzyoxml/md3Music) · [Starboard](https://github.com/get-starboard/starboard) · [YukiHub](https://github.com/xm486/YukiHub) · [QPlayer](https://github.com/TIMER-err/qplayer) · [三月七小助手](https://github.com/moesnow/March7thAssistant) · [什锦铺](https://github.com/ch6vip/novel-sound) |
+| 网络与连接 | [FlClash](https://github.com/concord-net/FlClash) · [LocalSend](https://github.com/localsend/localsend) · [云析（YunX）](https://github.com/CYQawa/YunX) |
+| 应用与文件 | [Obtainium](https://github.com/ImranR98/Obtainium) · [F-Droid](https://gitlab.com/fdroid/fdroidclient) · [Material Files](https://github.com/zhanghai/MaterialFiles) |
+| 系统与调试 | [Shizuku](https://github.com/RikkaApps/Shizuku) · [Canta](https://github.com/samolego/Canta) · [遥测组件清理](https://github.com/Eynnzerr/TelemetryCleaner) · [iDroid](https://github.com/tiann/iDroid) · [GKD](https://github.com/gkd-kit/gkd) · [ZeroDroid](https://github.com/theabhishekchandra/ZeroDroid) · [NPatch](https://github.com/7723mod/NPatch) · [ShizuCoreFetch](https://github.com/elhizazi1/ShizuCoreFetch) · [WinDroid](https://github.com/WindySha/WinDroid) |
+| 高级与 Root | [GhostLock](https://github.com/LSPosed/LSPrivilege) · [DirtyFrag](https://github.com/mitschud/DirtyFrag) · [KSuRoot](https://github.com/hmascs/KSuRoot) · [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) · [HelpRoot](https://github.com/80290457/helproot) |
+
+以上为收录项目索引，最新收录状态以[在线目录](catalog/apps.json)为准。部分项目仅展示资料。ACS 不重新打包第三方应用，项目名称、图标、文档和代码的权利归各自权利人所有，使用和分发请遵循各项目的许可条款。
+
+### ACS 使用的开源组件
+
+感谢以下项目的维护者为 ACS 提供开发工具和基础功能。
+
+| 项目 | 在 ACS 中的用途 |
+| --- | --- |
+| [Kotlin](https://github.com/JetBrains/kotlin) · [AndroidX](https://github.com/androidx/androidx) | 客户端开发，使用 Jetpack Compose 和 Material 3 构建应用列表、详情页与设置界面 |
+| [Coil](https://github.com/coil-kt/coil) | 加载应用图标、README 截图和 SVG 徽章 |
+| [commonmark-java](https://github.com/commonmark/commonmark-java) | 解析 Markdown 正文、表格和删除线 |
+| [jsoup](https://github.com/jhy/jsoup) | 解析 README 中的 HTML 和上游发布页面 |
+| [Gradle](https://github.com/gradle/gradle) · [JUnit 4](https://github.com/junit-team/junit4) · [JSON-java](https://github.com/stleary/JSON-java) | 构建 Android 安装包，运行单元测试和目录数据校验 |
+
+具体依赖和版本见[应用构建配置](app/build.gradle.kts)。
 
 **[推荐开源 Android 应用](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)**：必须先登录 GitHub，通过专用表单提交**原作者 GitHub 源码仓库地址**（必须为 https://github.com/owner/repo），并填写许可证、Releases、近半年维护和安全检查依据；网盘、转存、APK 直链不受理。
 
