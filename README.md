@@ -8,9 +8,9 @@
 
 **[下载正式版 APK](https://github.com/U0Axuan/android-china-setup/releases/latest/download/Android-China-Setup.apk)** · [发布记录](https://github.com/U0Axuan/android-china-setup/releases) · [反馈 / 推荐项目](https://github.com/U0Axuan/android-china-setup/issues/new?template=app-recommendation.yml)
 
-> **v0.9.9** README 状态徽章按比例缩小并自动换行，保留原链接和正文截图。
+> **v0.9.10** 精简安装包，保留离线目录和 README 渲染。
 
-[本次更新说明](docs/RELEASE_NOTES_v0.9.9.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
+[本次更新说明](docs/RELEASE_NOTES_v0.9.10.md) · [发布记录](https://github.com/U0Axuan/android-china-setup/releases)
 
 
 ## 功能

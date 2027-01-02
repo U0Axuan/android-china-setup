@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.9",
+  "id": "v0.9.10",
   "active": true,
-  "zh": "v0.9.9 修复 README 状态徽章占满整行的问题。徽章自动换行，加载失败时显示替代文字。",
-  "en": "v0.9.9 keeps README badges compact, wraps them across lines and shows alternative text when loading fails.",
+  "zh": "v0.9.10 精简安装包，减少下载流量。保留离线应用目录和 README 排版。",
+  "en": "v0.9.10 reduces APK download size while keeping the offline catalog and README rendering.",
   "history": [
+    {
+      "id": "v0.9.9",
+      "zh": "v0.9.9 修复 README 状态徽章占满整行的问题。徽章自动换行，加载失败时显示替代文字。",
+      "en": "v0.9.9 keeps README badges compact, wraps them across lines and shows alternative text when loading fails."
+    },
     {
       "id": "v0.9.8",
       "zh": "v0.9.8 详情页默认排版显示 README，可切换原文。修复表格图片、HTML 混排和长文截断问题。",
