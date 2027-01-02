@@ -156,3 +156,7 @@ Xime 中文 README 六枚标识均来自 img.shields.io。改为 22 dp 高度并
 ## 2027-01-02 什锦铺
 
 上游 ch6vip/novel-sound v1.0.209。两个架构的 APK 摘要及清单包名 com.fqapp.fqapp 已核对，官方启动图标为 192 × 192 PNG。49 项目录、身份变更检查和自测通过。
+
+## 2027-01-02 包体优化
+
+v0.9.9 基线 21,155,093 字节，其中 DEX 为 20,552,928 字节。Check optimized APK 使用临时测试签名验证体积及 Android 11、15 启动，不替换正式安装包。

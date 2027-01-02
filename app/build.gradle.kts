@@ -29,7 +29,9 @@ android {
     }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (!System.getenv("ANDROID_SIGNING_STORE_FILE").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("stableRelease")
             }
@@ -56,4 +58,11 @@ dependencies {
     implementation("org.jsoup:jsoup:1.24.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260719")
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // Reduce download size. Android extracts compressed DEX at install time.
+        variant.packaging.dex.useLegacyPackaging.set(true)
+    }
 }
