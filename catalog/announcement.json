@@ -1,9 +1,14 @@
 {
-  "id": "v0.9.8",
+  "id": "v0.9.9",
   "active": true,
-  "zh": "v0.9.8 详情页默认排版显示 README，可切换原文。修复表格图片、HTML 混排和长文截断问题。",
-  "en": "v0.9.8 renders Markdown by default with a source toggle. Fixes table images, mixed HTML and truncated long documents.",
+  "zh": "v0.9.9 修复 README 状态徽章占满整行的问题。徽章自动换行，加载失败时显示替代文字。",
+  "en": "v0.9.9 keeps README badges compact, wraps them across lines and shows alternative text when loading fails.",
   "history": [
+    {
+      "id": "v0.9.8",
+      "zh": "v0.9.8 详情页默认排版显示 README，可切换原文。修复表格图片、HTML 混排和长文截断问题。",
+      "en": "v0.9.8 renders Markdown by default with a source toggle. Fixes table images, mixed HTML and truncated long documents."
+    },
     {
       "id": "v0.9.7",
       "zh": "v0.9.7 安装前复核缓存包，拦截同版或旧版 APK，修复 WinDroid 重复安装旧包的问题。移除设置页重复的反馈入口。",

@@ -148,3 +148,7 @@ versionCode 32。沿用固定签名，发布前执行 API 30、35 从 v0.9.6 的
 ## 2027-01-02 README 徽章
 
 Xime 中文 README 六枚标识均来自 img.shields.io。改为 22 dp 高度并自动换行，加载失败显示替代文字。增加 HTML、Markdown 和正文图片混排测试。
+
+## 2027-01-02 v0.9.9 发布准备
+
+版本码 34。徽章修复 dcd71ee 已通过 API 30 和 35 模拟器测试。正式签名、v0.9.8 覆盖升级及发布结果见 Publish Signed Android v0.9.9。
